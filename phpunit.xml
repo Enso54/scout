@@ -32,5 +32,12 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- Tests never see real Meta credentials, whatever is in .env or the environment. -->
+        <env name="META_BUSINESS_ID" value="" force="true"/>
+        <env name="META_AD_ACCOUNT_IDS" value="" force="true"/>
+        <env name="META_APP_ID" value="" force="true"/>
+        <env name="META_APP_SECRET" value="" force="true"/>
+        <env name="META_ACCESS_TOKEN" value="" force="true"/>
+        <env name="META_GRAPH_VERSION" value="" force="true"/>
     </php>
 </phpunit>
