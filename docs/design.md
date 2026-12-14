@@ -1,7 +1,7 @@
 # Design
 
 > Copied from Suvadi's design doc (`docs/design.md` in Suvadi) on 14 Dec 2026, trimmed to the design system: Scout keeps
-> the same look. Suvadi's lead screens are left out; Scout's screens are designed when they are built (steps 2 and 6).
+> the same look. Suvadi's lead screens are left out. Where Scout differs, see "Scout differences" at the end.
 > The tokens live in `resources/css/app.css`.
 
 A neutral, low-colour dark design. Admins use desktops, but every screen also works on a phone.
@@ -91,3 +91,29 @@ and one action), error (red notice in that panel with Retry), refreshing (the pa
 - Clear focus outline for keyboard users; dialogs close with Esc and return focus.
 - Form errors appear under the field when leaving it, not on every keystroke.
 - Status always shows as text as well as colour.
+
+## Scout differences
+
+Where Scout's design differs from Suvadi's:
+
+- **One admin user**, so no role-based menus. Every page still checks the `use-scout` Gate.
+- **Desktop first**, but every screen works at 360 px wide.
+- **Menu**: Alerts, Analytics, Campaigns, Settings, Audit log.
+  - Desktop (1024 px and up): Suvadi's sidebar, 260 px, collapsible to 64 px icons (button at its top). The choice is
+    remembered in a cookie, so the page never jumps.
+  - Phone and tablet (under 1024 px): bottom tab bar with Alerts, Analytics, Campaigns, More; Settings and Audit log are
+    under More. (Suvadi as built also switches at 1024 px rather than collapsing the sidebar on tablets.)
+- **Top bar**: page title, and the account menu on every size: Change password, Recovery codes, Log out.
+- **Login**: as Suvadi's, a centred card with email and password, then the code step. No staff/WhatsApp tab.
+- **Empty pages** (until their step is built) show "Nothing here yet" with what will appear there.
+- **Alert severity badges**: outlined, with a faint tint and the name written.
+
+| Severity | Colour (outline, tint) | Text colour | Token |
+| --- | --- | --- | --- |
+| Urgent | #e7000b | #ff6467 (lighter: #e7000b is 3.8:1 on cards) | `severity-urgent`, `severity-urgent-text` |
+| Warning | #f2a618 | same | `severity-warning` |
+| Info | #0099e0 | same | `severity-info` |
+| Resolved | #1eab53 | same | `severity-resolved` |
+| Snoozed | #737373 | #a1a1a1 (lighter: #737373 is 3.8:1 on cards) | `severity-snoozed`, `severity-snoozed-text` |
+
+Use `<x-severity-badge severity="urgent" />`.
