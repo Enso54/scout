@@ -19,7 +19,7 @@ Read `docs/handoff.md` first (status, how to run it, what's next); the plan is i
 ## Stack
 
 Laravel 13 on PHP 8.3, Livewire 4 (class-based components: `app/Livewire` + `resources/views/livewire`), Tailwind CSS 4
-via Vite, MariaDB 10.11. Login (Fortify + TOTP) arrives in step 2.
+via Vite, MariaDB 10.11. Login with Fortify + TOTP two-step login, copied from Suvadi.
 
 - **No Redis and no queue worker.** Slow work runs after the response (`defer()`) or from the scheduler. Sessions, cache
   and queue use the `database` driver; don't dispatch queued jobs, nothing would run them. Keep `SESSION_DOMAIN` empty.
@@ -31,6 +31,19 @@ via Vite, MariaDB 10.11. Login (Fortify + TOTP) arrives in step 2.
   Every screen works at 360 px wide. Fonts (Geist, Geist Mono, Noto Sans Tamil) are bundled from npm (`@fontsource`),
   never loaded from a CDN. Run `npm run build` after changing classes in views.
 - Settings of our own live in `config/scout.php` (read from `.env`).
+
+## Login and security rules
+
+- **Every page and Livewire action checks the `use-scout` Gate**: in the route (`can:use-scout`), in `render()` and in
+  each action (`$this->authorize('use-scout')`). `GateTest` fails if a logged-in route lacks it.
+- **First-login steps** (`App\Support\FirstLogin`) block every page and action until done; don't add exceptions.
+- **Audit log** (`App\Models\AuditLog::record()`) is write-once; the model and its query builder throw on update or
+  delete. Keep it that way. Record security events there.
+- **Never write a password, login code, TOTP secret or recovery code** to logs, audit entries, session flash or
+  exceptions. Reset Livewire password fields after use; mark secret parameters `#[\SensitiveParameter]`.
+  `NoSecretsTest` checks this.
+- Users are managed only with `scout:user:create|reset|remove`; there is no registration or email reset.
+- Only the Fortify routes in `routes/fortify.php` exist. Don't turn Fortify's own routes back on.
 
 ## Meta rules
 
@@ -56,6 +69,7 @@ Everything runs in Docker, compose project `scout` (containers, network and volu
 docker compose up -d                                          # start (app, scheduler, db)
 docker compose down                                           # stop
 docker compose exec app php artisan test                      # tests (SQLite in memory)
+docker compose exec app php artisan scout:user:create you@example.com "Name"   # a user (temporary password, shown once)
 docker compose run --rm vite sh -c "npm install && npm run build"   # rebuild CSS
 docker compose --profile frontend up vite                     # live CSS while editing views
 ```
