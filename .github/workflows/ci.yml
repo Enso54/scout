@@ -1,0 +1,68 @@
+# Installs, builds the CSS, checks the packages for known security problems, then runs the tests on SQLite and MariaDB.
+# Every action is pinned to a full commit SHA (version in the comment); Dependabot proposes updates weekly.
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: scout_test
+          MARIADB_USER: scout
+          MARIADB_PASSWORD: devpass
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect" --health-interval=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, intl, zip, bcmath, mbstring
+          tools: composer:v2
+          coverage: none
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Install
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          npm ci
+          npm run build
+          cp .env.example .env
+          php artisan key:generate
+
+      # A known-vulnerable package fails the run.
+      - name: Security audit
+        run: |
+          composer audit --locked
+          npm audit --package-lock-only --audit-level=high
+
+      - name: Code style
+        run: vendor/bin/pint --test
+
+      - name: Test (SQLite)
+        run: php artisan test
+
+      - name: Test (MariaDB)
+        run: php artisan test
+        env:
+          DB_CONNECTION: mariadb
+          DB_HOST: 127.0.0.1
+          DB_DATABASE: scout_test
+          DB_USERNAME: scout
+          DB_PASSWORD: devpass
