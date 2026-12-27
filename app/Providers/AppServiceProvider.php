@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Google\GoogleClient;
 use App\Livewire\Hooks\FirstLoginHook;
 use App\Meta\MetaClient;
 use App\Models\AuditLog;
@@ -26,6 +27,7 @@ class AppServiceProvider extends ServiceProvider
 
         // One client per command, so its call count and rate-limit reading cover the whole run.
         $this->app->scoped(MetaClient::class);
+        $this->app->scoped(GoogleClient::class);
     }
 
     public function boot(): void

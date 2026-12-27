@@ -2,8 +2,8 @@
 
 ## Status
 
-Steps 1 (skeleton), 2 (login and the app shell) and 3 (Meta collector, history backfill, basic dashboard) are built. No
-Google Ads (step 4) or alerts (step 5) yet.
+Steps 1 (skeleton), 2 (login and the app shell), 3 (Meta collector, history backfill, basic dashboard) and 4 (Google Ads
+in the same tables and pages) are built. No alerts (step 5) yet.
 
 What exists:
 
@@ -35,9 +35,10 @@ What exists:
   (260 px, collapsible to 64 px, remembered), bottom tab bar with More on phones. Alerts and Settings are placeholders
   ("Nothing here yet"). Alert severity tokens and `<x-severity-badge>` are ready.
 - **Meta collector** (`app/Meta`, read-only): `scout:meta:collect` at 7, 22, 37 and 52 past each hour. See below.
-- **History backfill**: `scout:meta:backfill`, by hand, once.
-- **Dashboard**: Overview (home), Campaigns with a page per campaign, Analytics (best and worst ads). They read Scout's
-  own tables only, never Meta.
+- **Google collector** (`app/Google`, read-only): `scout:google:collect` at 9, 24, 39 and 54 past each hour. See below.
+- **History backfill**: `scout:meta:backfill` and `scout:google:backfill`, by hand, once each.
+- **Dashboard**: Overview (home), Campaigns with a page per campaign, Analytics (best and worst ads), with Meta and Google
+  side by side. They read Scout's own tables only, never Meta or Google.
 - Docker devbox (project `scout`): app on 8100, Vite on 5174, scheduler, MariaDB with no host port.
 - CI: install, build, audits, Pint, tests on SQLite and MariaDB.
 
@@ -50,7 +51,8 @@ cp .env.example .env
 ```
 
 In `.env`, set `DB_PASSWORD=devpass` (the devbox database password from `docker-compose.yml`). For the collector, also
-fill in the `META_*` values (`META_GRAPH_VERSION` can stay blank). Then:
+fill in the `META_*` and `GOOGLE_ADS_*` values (`META_GRAPH_VERSION`, `GOOGLE_ADS_API_VERSION` and
+`GOOGLE_ADS_LOGIN_CUSTOMER_ID` can stay blank). Then:
 
 ```bash
 docker compose up -d --build
@@ -100,11 +102,49 @@ the backfill has done.
 - **Rate limits**: above 75% used it waits between calls, above 95% the run stops and says why in `collector_runs`.
 - **Quality rankings**: Meta gives them for about six weeks only, and asking for older ones makes calls three times
   slower, so they are requested only for the last 60 days.
-- **Timezone**: Meta says `Asia/Calcutta`; `App\Meta\Timezone` turns it into `Asia/Kolkata`, because PHP on Ubuntu may
+- **Timezone**: Meta says `Asia/Calcutta`; `App\Support\Timezone` turns it into `Asia/Kolkata`, because PHP on Ubuntu may
   not know the old name (the devbox image does, so only CI and the server would fail).
-- **Locks** are files (`storage/framework/scout-meta-*.lock`), which the system frees when a run is killed.
+- **Locks** are files (`storage/framework/scout-<platform>-*.lock`), which the system frees when a run is killed.
 - **Errors**: `MetaException` redacts its message and never carries the original exception, whose text has the URL. Don't
   log or rethrow anything from the HTTP client directly.
+
+## Google collector
+
+```bash
+docker compose exec app php artisan scout:google:collect     # one run now (the scheduler does this 4 times an hour)
+docker compose exec app php artisan scout:google:backfill    # 1 Jan 2025 to yesterday; run it again if it stops
+```
+
+It fills the same tables as Meta, with `platform` = `google`. What differs:
+
+| Table | Google |
+| --- | --- |
+| `campaigns` | `channel_type` (Search, Performance Max...), `serving_status`, `status_reasons`; the primary status is in `effective_status` |
+| `ad_sets` | ad groups, and Performance Max asset groups (`type` = `ASSET_GROUP`) |
+| `ads` | `type`, `approval_status`, `review_status`; an ad without a name gets its first headline |
+| `ad_insights_daily` | per ad (`level` = `ad`); Performance Max per campaign (`level` = `campaign`, `ad_id` = `campaign-<id>`) |
+| `asset_group_insights_daily` | an asset group's share of its campaign: detail only, never added to totals |
+| `conversion_actions` | name, status, category, primary or secondary, last conversion; once a day |
+| `api_usage` | requests sent per day and hour |
+
+- **Access**: OAuth client + refresh token, no developer token (Google ended those on 9 Sep 2026). The access token is kept
+  in the cache, encrypted, until 5 minutes before it expires. `GoogleClient` can only run GAQL queries (`App\Google\Query`).
+- **Requests**: 3 in an ordinary run (2 without Performance Max), 3 more once an hour (the last 3 days), 2 more once a day
+  (all ad groups, conversion actions): about 460 a day. The backfill needs 3 a month of history.
+- **Limit**: Google allows 2,880 a day (Explorer access), sliding over 24 hours and shared by the devbox and the server.
+  Each copy counts only its own requests and stops at `scout.google.daily_cap` (2,000). Two copies at full cap would pass
+  Google's limit, but normal use is far below. The cap or `RESOURCE_EXHAUSTED` ends the run as `stopped`, with the reason.
+- **Status** (`App\Google\Status`, through `Campaign::currentStatus()`): adds *Live, limited by budget* and *Not serving*. Use
+  `CampaignStatus::isRunning()` for "showing ads now".
+- **Zero rows**: a query with the day in WHERE but not in SELECT lists every campaign or ad, with zeros; that is how one query
+  gives both the list and today's figures.
+- **New Google values** arrive as `UNKNOWN` until the API version is raised. Unknown reasons are dropped.
+
+### Troubleshooting
+
+- **"Could not reach Google Ads"** on the devbox: AdGuard was blocking `googleads.googleapis.com`; it has been allowlisted.
+  Check that the allowlist entry is still there.
+- **`invalid_grant`**: the refresh token was revoked or has expired; make a new one and put it in `.env`.
 
 ## Users
 
@@ -151,8 +191,7 @@ Code style: `docker compose exec app vendor/bin/pint --test`.
 - Tailwind scans only `resources/views` and `app/` (not compiled views in `storage/`), so the CSS doesn't depend on
   whatever error pages happen to be compiled.
 
-## Next: step 4, Google Ads
+## Next: step 5
 
-Same tables, with `platform` = `google`; colours and names are ready in `App\Support\Platform`, and the Overview chart and
-its table add a column for each platform that has figures. `x-freshness` and `Overview` say "Meta" in a few places. Step 5
-is the rules engine, the Settings screen and Cliq alerts.
+The rules engine, the Settings screen and Cliq alerts, for both platforms. Use `Campaign::currentStatus()`,
+`delivery_snapshots`, `ad_changes` and the always-on marks.

@@ -39,6 +39,29 @@ trait BuildsAds
         return $id;
     }
 
+    /** A running Google Search campaign "N" with ad group "N1" and ad "N11"; Performance Max gets an asset group, no ad. */
+    protected function googleCampaign(string $id, array $campaign = [], array $group = [], array $ad = []): string
+    {
+        $on = ['platform' => 'google', 'ad_account_id' => '4931823592', 'status' => 'ENABLED', 'effective_status' => 'ELIGIBLE'];
+        $campaign += ['channel_type' => 'SEARCH', 'serving_status' => 'SERVING', 'objective' => null, 'start_time' => now()->subDays(5)];
+        if (isset($campaign['status_reasons'])) {
+            $campaign['status_reasons'] = json_encode($campaign['status_reasons']);
+        }
+        $this->campaign($id, $campaign + $on);
+        $max = $campaign['channel_type'] === 'PERFORMANCE_MAX';
+        $this->adSet($id.'1', $id, $group + ['type' => $max ? 'ASSET_GROUP' : 'SEARCH_STANDARD', 'start_time' => null, 'end_time' => null] + $on);
+        if (! $max) {
+            $this->ad($id.'11', $id.'1', $id, $ad + ['type' => 'RESPONSIVE_SEARCH_AD', 'approval_status' => 'APPROVED', 'review_status' => 'REVIEWED'] + $on);
+        }
+
+        return $id;
+    }
+
+    protected function googleInsight(string $campaign, string $date, array $attrs = []): void
+    {
+        $this->insight($campaign, $date, $attrs + ['platform' => 'google', 'ad_account_id' => '4931823592', 'reach' => 0, 'link_clicks' => 0, 'result_type' => null, 'results' => null, 'conversions' => 0, 'video_views' => 0]);
+    }
+
     protected function insight(string $campaign, string $date, array $attrs = []): void
     {
         DB::table('ad_insights_daily')->insert($attrs + [

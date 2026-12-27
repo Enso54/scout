@@ -5,7 +5,6 @@ namespace App\Livewire;
 use App\Models\Campaign;
 use App\Support\AdFigures;
 use App\Support\CampaignStatus;
-use App\Support\Objective;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 
@@ -21,7 +20,11 @@ class Campaigns extends DataPage
     #[Url(except: 'running')]
     public string $status = 'running';
 
-    /** An App\Support\Objective, or '' for all. */
+    /** meta, google, or '' for both. */
+    #[Url(except: '')]
+    public string $platform = '';
+
+    /** An App\Support\Objective or App\Support\ChannelType, or '' for all. */
     #[Url(except: '')]
     public string $objective = '';
 
@@ -31,15 +34,16 @@ class Campaigns extends DataPage
         $figures = AdFigures::per('campaign_id', $from, $to);
         $none = (object) ['spend' => 0, 'impressions' => 0, 'clicks' => 0];
         $wanted = match ($this->status) {
-            'running' => [CampaignStatus::Live, CampaignStatus::Ending],
+            'running' => array_filter(CampaignStatus::cases(), fn (CampaignStatus $s) => $s->isRunning()),
             'all' => CampaignStatus::cases(),
             default => array_filter([CampaignStatus::tryFrom($this->status)]) ?: CampaignStatus::cases(),
         };
         $order = array_flip(array_column(CampaignStatus::cases(), 'value'));
 
-        $rows = Campaign::with(['adSets:id,campaign_id,status,start_time,end_time', 'adSets.ads:id,ad_set_id,status,effective_status', 'setting'])->get()
-            ->map(fn (Campaign $c) => ['campaign' => $c, 'status' => $c->currentStatus(), 'objective' => Objective::of($c->objective), 'figures' => $figures[$c->id] ?? $none])
-            ->filter(fn (array $r) => in_array($r['status'], $wanted, true) && ($this->objective === '' || $r['objective']->value === $this->objective))
+        $rows = Campaign::with(['adSets:id,campaign_id,type,status,effective_status,start_time,end_time', 'adSets.ads:id,ad_set_id,status,effective_status,approval_status,review_status', 'setting'])
+            ->when($this->platform !== '', fn ($q) => $q->where('platform', $this->platform))->get()
+            ->map(fn (Campaign $c) => ['campaign' => $c, 'status' => $c->currentStatus(), 'kind' => $c->kind(), 'figures' => $figures[$c->id] ?? $none])
+            ->filter(fn (array $r) => in_array($r['status'], $wanted, true) && ($this->objective === '' || $r['kind']->value === $this->objective))
             ->sortBy([fn ($a, $b) => $order[$a['status']->value] <=> $order[$b['status']->value], fn ($a, $b) => $b['figures']->spend <=> $a['figures']->spend])
             ->values();
 
@@ -51,5 +55,6 @@ class Campaigns extends DataPage
         $this->authorize('use-scout');
         $this->status = 'all';
         $this->objective = '';
+        $this->platform = '';
     }
 }

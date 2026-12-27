@@ -187,7 +187,7 @@ class MetaCollectTest extends TestCase
         $this->assertTrue($event->withoutOverlapping);
 
         $this->fakeMeta();
-        $lock = fopen(config('scout.meta.lock_dir').'/scout-meta-collect.lock', 'c');
+        $lock = fopen(config('scout.lock_dir').'/scout-meta-collect.lock', 'c');
         flock($lock, LOCK_EX);
         $this->artisan('scout:meta:collect')->expectsOutput('Already running.');
         Http::assertNothingSent();

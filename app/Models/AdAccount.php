@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Format;
 use Illuminate\Database\Eloquent\Model;
 
 /** An ad account as last collected. Money is in paise. */
@@ -26,8 +27,17 @@ class AdAccount extends Model
         return ['is_prepay_account' => 'boolean', 'fetched_at' => 'datetime'];
     }
 
+    public function isActive(): bool
+    {
+        return $this->platform === 'google' ? $this->status === 'ENABLED' : $this->account_status === 1;
+    }
+
     public function statusLabel(): string
     {
+        if ($this->platform === 'google') {
+            return Format::words($this->status);
+        }
+
         return self::STATUSES[$this->account_status] ?? "Status {$this->account_status}";
     }
 }

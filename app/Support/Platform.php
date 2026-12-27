@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-/** The ad platforms, in the order they are shown. Each keeps its chart colour. Google joins in step 4. */
+/** The ad platforms, in the order they are shown. Each keeps its chart colour. */
 final class Platform
 {
     /** platform => [name, chart colour token] */

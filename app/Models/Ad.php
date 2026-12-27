@@ -17,6 +17,6 @@ class Ad extends Model
 
     protected function casts(): array
     {
-        return ['issues' => 'array', 'review_feedback' => 'array', 'first_seen_at' => 'datetime', 'last_seen_at' => 'datetime'];
+        return ['issues' => 'array', 'status_reasons' => 'array', 'review_feedback' => 'array', 'first_seen_at' => 'datetime', 'last_seen_at' => 'datetime'];
     }
 }

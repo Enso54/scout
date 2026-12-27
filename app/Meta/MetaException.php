@@ -2,17 +2,14 @@
 
 namespace App\Meta;
 
-use RuntimeException;
+use App\Support\PlatformException;
 
-/**
- * A failed Meta call. The message is redacted, and the original exception is never attached: its message holds the
- * request URL.
- */
-class MetaException extends RuntimeException
+/** A failed Meta call (redacted; see PlatformException). */
+class MetaException extends PlatformException
 {
-    public function __construct(string $message, public readonly int $metaCode = 0, public readonly int $subcode = 0, public readonly bool $transient = false)
+    public function __construct(string $message, public readonly int $metaCode = 0, public readonly int $subcode = 0, bool $transient = false)
     {
-        parent::__construct(Redactor::clean($message));
+        parent::__construct($message, $transient);
     }
 
     /** Meta says the start date is older than it keeps (about 37 months). */

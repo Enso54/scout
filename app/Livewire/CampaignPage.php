@@ -6,11 +6,13 @@ use App\Models\AuditLog;
 use App\Models\Campaign;
 use App\Models\CampaignSetting;
 use App\Support\AdFigures;
+use App\Support\ChannelType;
+use App\Support\Format;
 use App\Support\Objective;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 
-/** One campaign: its ad sets and ads, their figures for the chosen days, and day by day for the one opened. */
+/** One campaign: its ad sets (on Google: ad groups or asset groups) and ads, their figures for the chosen days, and day by day for the one opened. */
 #[Title('Campaign')]
 class CampaignPage extends DataPage
 {
@@ -21,7 +23,7 @@ class CampaignPage extends DataPage
     #[Locked]
     public string $campaignId = '';
 
-    /** The ad whose days are shown; '' for the whole campaign's days only. */
+    /** The ad (or asset group) whose days are shown; '' for the whole campaign's days only. */
     public string $openAd = '';
 
     public function mount(string $campaign): void
@@ -54,19 +56,53 @@ class CampaignPage extends DataPage
             ->findOrFail($this->campaignId);
         [$from, $to] = $this->dates();
         $mine = ['campaign_id' => $campaign->id];
-        $perAd = AdFigures::per('ad_id', $from, $to, $mine);
+        $isMax = $campaign->kind() === ChannelType::PerformanceMax;
+        $days = match (true) {
+            $this->openAd === '' => collect(),
+            $isMax => AdFigures::assetGroups($campaign->id, $from, $to)->where('ad_set_id', $this->openAd)->orderByDesc('date')->get(),
+            default => AdFigures::query($from, $to)->where($mine + ['ad_id' => $this->openAd])->orderByDesc('date')->get(),
+        };
 
         return [
             'campaign' => $campaign,
             'status' => $campaign->currentStatus(),
-            'objective' => Objective::of($campaign->objective),
-            'perAd' => $perAd,
+            'kind' => $campaign->kind(),
+            'isMax' => $isMax,
+            'perAd' => $isMax ? AdFigures::perAssetGroup($campaign->id, $from, $to) : AdFigures::per('ad_id', $from, $to, $mine),
             'perSet' => AdFigures::per('ad_set_id', $from, $to, $mine),
             'perDay' => AdFigures::per('date', $from, $to, $mine)->sortKeysDesc(),
-            'adDays' => $this->openAd === '' ? collect() : AdFigures::query($from, $to)->where($mine + ['ad_id' => $this->openAd])->orderByDesc('date')
-                ->get(['date', 'spend', 'impressions', 'reach', 'frequency', 'clicks', 'ctr', 'cpc', 'cpm', 'results']),
+            'columns' => $this->columns($campaign->kind()),
+            'adDays' => $days,
             'dateFrom' => $from,
             'dateTo' => $to,
         ];
+    }
+
+    /**
+     * The columns of an ad's days.
+     *
+     * @return array<string, callable(object): string>
+     */
+    private function columns(Objective|ChannelType $kind): array
+    {
+        $ratio = fn (float $part, float $of, int $times = 1) => $of > 0 ? $part / $of * $times : null;
+        $rates = [
+            'Clicks' => fn ($d) => Format::number($d->clicks),
+            'CTR' => fn ($d) => Format::percent($ratio($d->clicks, $d->impressions, 100), 2),
+            'CPC' => fn ($d) => Format::rupees($ratio($d->spend, $d->clicks), 2),
+            'CPM' => fn ($d) => Format::rupees($ratio($d->spend, $d->impressions, 1000), 2),
+        ];
+        $first = ['Spend' => fn ($d) => Format::rupees($d->spend, 2), 'Impressions' => fn ($d) => Format::number($d->impressions)];
+        if ($kind instanceof ChannelType) {
+            return $first + $rates + ['Conversions' => fn ($d) => Format::count($d->conversions)]
+                + (in_array($kind, [ChannelType::Video, ChannelType::DemandGen], true) ? ['Views' => fn ($d) => Format::number($d->video_views)] : []);
+        }
+
+        return $first + ['Reach' => fn ($d) => Format::number($d->reach), 'Frequency' => fn ($d) => Format::number($d->frequency, 2)] + [
+            'Clicks' => $rates['Clicks'],
+            'CTR' => fn ($d) => Format::percent($d->ctr === null ? null : (float) $d->ctr, 2),
+            'CPC' => fn ($d) => Format::rupees($d->cpc, 2),
+            'CPM' => fn ($d) => Format::rupees($d->cpm, 2),
+        ] + [$kind->resultLabel() => fn ($d) => Format::number($kind === Objective::Awareness ? $d->reach : $d->results)];
     }
 }

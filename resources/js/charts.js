@@ -6,7 +6,7 @@ Chart.register(BarController, BarElement, CategoryScale, Legend, LinearScale, To
 const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`).trim()
 const rupees = (value, digits = 0) => '₹' + new Intl.NumberFormat('en-IN', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)
 
-// Columns of rupees per month: { labels, series: [{ label, color (a chart token), data }] }, one series per platform.
+// Stacked columns of rupees per month (the whole column is the total): { labels, series: [{ label, color (a chart token), data }] }, one series per platform.
 export function draw(el, { labels, series }) {
     Chart.getChart(el)?.destroy()
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -17,7 +17,7 @@ export function draw(el, { labels, series }) {
         type: 'bar',
         data: {
             labels,
-            datasets: series.map(({ label, color, data }) => ({ label, data, backgroundColor: token(color), borderRadius: 4, maxBarThickness: 24 })),
+            datasets: series.map(({ label, color, data }) => ({ label, data, backgroundColor: token(color), borderRadius: 4, borderWidth: { top: 1 }, borderColor: token('card'), maxBarThickness: 32 })),
         },
         options: {
             responsive: true,
@@ -25,12 +25,17 @@ export function draw(el, { labels, series }) {
             animation: still ? false : { duration: 300 },
             interaction: { mode: 'index', intersect: false },
             scales: {
-                x: { grid: { display: false }, border: { color: token('border') } },
-                y: { beginAtZero: true, grid: { color: token('border') }, border: { display: false }, ticks: { maxTicksLimit: 6, callback: (value) => rupees(value) } },
+                x: { stacked: true, grid: { display: false }, border: { color: token('border') } },
+                y: { stacked: true, beginAtZero: true, grid: { color: token('border') }, border: { display: false }, ticks: { maxTicksLimit: 6, callback: (value) => rupees(value) } },
             },
             plugins: {
                 legend: { display: series.length > 1, position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } },
-                tooltip: { callbacks: { label: (item) => ` ${item.dataset.label}: ${rupees(item.parsed.y, 2)}` } },
+                tooltip: {
+                    callbacks: {
+                        label: (item) => ` ${item.dataset.label}: ${rupees(item.parsed.y, 2)}`,
+                        footer: (items) => (items.length > 1 ? `Total: ${rupees(items.reduce((sum, item) => sum + item.parsed.y, 0), 2)}` : ''),
+                    },
+                },
             },
         },
     })

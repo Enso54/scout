@@ -119,9 +119,9 @@ Where Scout's design differs from Suvadi's:
 Use `<x-severity-badge severity="urgent" />`.
 
 - **Pages with figures** extend `App\Livewire\DataPage`, which gives them the four states, and show `<x-freshness />`
-  ("Meta: updated 5m ago"; amber after 45 minutes; the last run's error in red).
-- **Campaign status badges** (`<x-campaign-status>`): Live green, Ending within 48h amber, Scheduled blue, Paused and Ended
+  ("Meta: updated 5m ago", one line per platform; amber after 45 minutes; the last run's error in red).
+- **Campaign status badges** (`<x-campaign-status>`): Live green, Limited by budget and Ending within 48h amber, Not serving red, Scheduled blue, Paused and Ended
   grey. Always-on is teal.
 - **Wide tables** become one block per row under 1024 px (Campaigns); day-by-day tables scroll sideways inside their card.
 - **Charts**: `window.scoutChart` (Chart.js, loaded only when a page draws a chart). A platform keeps its colour: Meta
-  `chart-1`, Google `chart-2`. Every chart has the same figures as a table under it.
+  `chart-1`, Google `chart-2`. Platforms are stacked, so the whole column is the total. Every chart has the same figures as a table under it.

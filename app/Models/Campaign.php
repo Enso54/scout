@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Support\CampaignStatus;
+use App\Support\ChannelType;
+use App\Support\Objective;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -21,7 +23,7 @@ class Campaign extends Model
 
     protected function casts(): array
     {
-        return ['issues' => 'array', 'start_time' => 'datetime', 'end_time' => 'datetime', 'first_seen_at' => 'datetime', 'last_seen_at' => 'datetime'];
+        return ['issues' => 'array', 'status_reasons' => 'array', 'start_time' => 'datetime', 'end_time' => 'datetime', 'first_seen_at' => 'datetime', 'last_seen_at' => 'datetime'];
     }
 
     public function adSets(): HasMany
@@ -37,6 +39,12 @@ class Campaign extends Model
     public function alwaysOn(): bool
     {
         return (bool) $this->setting?->always_on;
+    }
+
+    /** What kind of campaign it is: Meta's objective, or Google's campaign type. */
+    public function kind(): Objective|ChannelType
+    {
+        return $this->platform === 'google' ? ChannelType::of($this->channel_type) : Objective::of($this->objective);
     }
 
     /** Load `adSets.ads` first when asking for many campaigns. */

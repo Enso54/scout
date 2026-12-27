@@ -3,9 +3,11 @@
 namespace App\Livewire;
 
 use App\Models\AdAccount;
+use App\Models\ConversionAction;
 use App\Support\AdFigures;
 use App\Support\Platform;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\Title;
 
 /** The home page: spend, reach of the budget, and spend by month. */
@@ -18,15 +20,21 @@ class Overview extends DataPage
     {
         $today = CarbonImmutable::today();
         $month = $today->startOfMonth();
-        $byMonth = array_intersect_key(AdFigures::spendByMonth($today->year), Platform::ALL);
+        $byMonth = AdFigures::spendByMonth($today->year);
+        $byMonth = array_replace(array_intersect_key(Platform::ALL, $byMonth), array_intersect_key($byMonth, Platform::ALL)); // in Platform's order
         $months = range(1, $today->month);
+
+        $accounts = AdAccount::orderByDesc('platform')->orderBy('id')->get();
 
         return [
             'today' => $today,
             'thisMonth' => AdFigures::totals($month, $today),
             'lastMonth' => AdFigures::totals($month->subMonth(), $month->subDay()),
             'year' => AdFigures::totals($today->startOfYear(), $today),
-            'accounts' => AdAccount::orderBy('id')->get()->map(fn (AdAccount $a) => ['account' => $a] + $this->limit($a, $today)),
+            'accounts' => $accounts,
+            // Only Meta has a spending limit on the ad account.
+            'limits' => $accounts->where('platform', 'meta')->map(fn (AdAccount $a) => ['account' => $a] + $this->limit($a, $today)),
+            'conversions' => $accounts->contains('platform', 'google') ? $this->conversions($today) : null,
             'months' => $months,
             'byMonth' => $byMonth,
             'chart' => [
@@ -36,6 +44,19 @@ class Overview extends DataPage
                     'data' => array_map(fn (int $m) => round($byMonth[$p][$m] ?? 0, 2), $months),
                 ], array_keys($byMonth))),
             ],
+        ];
+    }
+
+    /**
+     * Whether Google is recording conversions: any in the last 30 days (today included), and the actions switched on.
+     *
+     * @return array{count: float, actions: Collection<int, ConversionAction>}
+     */
+    private function conversions(CarbonImmutable $today): array
+    {
+        return [
+            'count' => (float) AdFigures::query($today->subDays(29), $today)->where('platform', 'google')->sum('conversions'),
+            'actions' => ConversionAction::where('status', 'ENABLED')->orderByDesc('primary_for_goal')->orderByDesc('last_conversion_date')->orderBy('name')->get(),
         ];
     }
 

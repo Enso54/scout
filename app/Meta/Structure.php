@@ -2,20 +2,18 @@
 
 namespace App\Meta;
 
+use App\Support\ObjectStore;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 /** Fetches an account's campaigns, ad sets and ads, saves them by Meta ID and notes status and end-time changes. */
 class Structure
 {
-    /** Meta refuses to list deleted objects, so DELETED is left out; see markMissing(). */
+    /** Meta refuses to list deleted objects, so DELETED is left out; see ObjectStore::markMissing(). */
     private const STATUSES = ['ACTIVE', 'PAUSED', 'ARCHIVED', 'IN_PROCESS', 'WITH_ISSUES'];
 
     private const AD_STATUSES = [...self::STATUSES, 'PENDING_REVIEW', 'DISAPPROVED', 'PREAPPROVED', 'PENDING_BILLING_INFO', 'CAMPAIGN_PAUSED', 'ADSET_PAUSED'];
 
     private const PAGE = 200;
-
-    private const TRACKED = ['status', 'effective_status', 'end_time'];
 
     public function __construct(private readonly MetaClient $client) {}
 
@@ -50,54 +48,13 @@ class Structure
                 'issues' => isset($r['issues_info']) ? json_encode($r['issues_info']) : null,
                 'first_seen_at' => $started, 'last_seen_at' => $started,
             ], $page);
-            DB::transaction(function () use ($table, $rows, $runId) {
-                $this->noteChanges($table, $rows, $runId);
-                DB::table($table)->upsert($rows, ['id'], array_values(array_diff(array_keys($rows[0]), ['id', 'first_seen_at'])));
-            });
+            ObjectStore::save($table, $rows, $runId);
             $count += count($rows);
         }
         // Only reached when every page arrived.
-        $this->markMissing($account, $table, $started, $runId);
+        ObjectStore::markMissing('meta', $account, $table, $started, $runId);
 
         return $count;
-    }
-
-    private function noteChanges(string $table, array $rows, int $runId): void
-    {
-        $fields = array_values(array_intersect(self::TRACKED, array_keys($rows[0])));
-        $known = DB::table($table)->whereIn('id', array_column($rows, 'id'))->get(['id', ...$fields])->keyBy('id');
-        $changes = [];
-        foreach ($rows as $row) {
-            if (! $old = $known->get($row['id'])) {
-                continue;
-            }
-            foreach ($fields as $field) {
-                if ($row[$field] !== $old->$field) {
-                    $changes[] = self::change($table, $row['id'], $field, $old->$field, $row[$field], $runId);
-                }
-            }
-        }
-        if ($changes !== []) {
-            DB::table('ad_changes')->insert($changes);
-        }
-    }
-
-    /** What Meta no longer lists was deleted there. Left as it was, it would look live for ever. */
-    private function markMissing(string $account, string $table, Carbon $started, int $runId): void
-    {
-        $gone = DB::table($table)->where(['platform' => 'meta', 'ad_account_id' => $account])->where('last_seen_at', '<', $started)
-            ->where('status', '!=', 'DELETED')->get(['id', 'status']);
-        foreach ($gone->chunk(200) as $chunk) {
-            DB::transaction(function () use ($table, $chunk, $runId) {
-                DB::table('ad_changes')->insert($chunk->map(fn ($r) => self::change($table, $r->id, 'status', $r->status, 'DELETED', $runId))->values()->all());
-                DB::table($table)->whereIn('id', $chunk->pluck('id'))->update(['status' => 'DELETED', 'effective_status' => 'DELETED']);
-            });
-        }
-    }
-
-    private static function change(string $table, string $id, string $field, ?string $old, ?string $new, int $runId): array
-    {
-        return ['collector_run_id' => $runId, 'entity_type' => $table, 'entity_id' => $id, 'field' => $field, 'old_value' => $old, 'new_value' => $new, 'changed_at' => now()];
     }
 
     /** Meta's time as India time, or null for none (missing, or 1970). */

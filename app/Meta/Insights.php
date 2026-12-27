@@ -3,7 +3,9 @@
 namespace App\Meta;
 
 use App\Support\Objective;
+use App\Support\ObjectStore;
 use Carbon\CarbonImmutable;
+use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
 
 /** Fetches daily ad-level figures for a range of days and saves them, one page at a time. */
@@ -74,21 +76,17 @@ class Insights
         DB::table('ad_insights_daily')->upsert($rows, ['ad_id', 'date'], $update);
     }
 
-    /**
-     * Old figures can belong to ads that were deleted since, which Meta no longer lists. Keep their names, with the
-     * status UNKNOWN (never live). Rows that exist are left alone.
-     */
-    private function addUnknownObjects(string $account, array $rows, \DateTimeInterface $now): void
+    /** Names for ads that were deleted since (see ObjectStore::addUnknown). */
+    private function addUnknownObjects(string $account, array $rows, DateTimeInterface $now): void
     {
-        $common = ['platform' => 'meta', 'ad_account_id' => $account, 'status' => 'UNKNOWN', 'effective_status' => 'UNKNOWN', 'first_seen_at' => $now, 'last_seen_at' => $now];
         $campaigns = $sets = $ads = [];
         foreach ($rows as $r) {
-            $campaigns[$r['campaign_id']] = ['id' => $r['campaign_id'], 'name' => $r['campaign_name'] ?? null, 'objective' => $r['objective'] ?? null] + $common;
-            $sets[$r['adset_id']] = ['id' => $r['adset_id'], 'name' => $r['adset_name'] ?? null, 'campaign_id' => $r['campaign_id']] + $common;
-            $ads[$r['ad_id']] = ['id' => $r['ad_id'], 'name' => $r['ad_name'] ?? null, 'campaign_id' => $r['campaign_id'], 'ad_set_id' => $r['adset_id']] + $common;
+            $campaigns[$r['campaign_id']] = ['id' => $r['campaign_id'], 'name' => $r['campaign_name'] ?? null, 'objective' => $r['objective'] ?? null];
+            $sets[$r['adset_id']] = ['id' => $r['adset_id'], 'name' => $r['adset_name'] ?? null, 'campaign_id' => $r['campaign_id']];
+            $ads[$r['ad_id']] = ['id' => $r['ad_id'], 'name' => $r['ad_name'] ?? null, 'campaign_id' => $r['campaign_id'], 'ad_set_id' => $r['adset_id']];
         }
-        DB::table('campaigns')->insertOrIgnore(array_values($campaigns));
-        DB::table('ad_sets')->insertOrIgnore(array_values($sets));
-        DB::table('ads')->insertOrIgnore(array_values($ads));
+        foreach (['campaigns' => $campaigns, 'ad_sets' => $sets, 'ads' => $ads] as $table => $found) {
+            ObjectStore::addUnknown('meta', $account, $table, $found, $now);
+        }
     }
 }

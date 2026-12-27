@@ -32,12 +32,18 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
-        <!-- Tests never see real Meta credentials, whatever is in .env or the environment. -->
+        <!-- Tests never see real Meta or Google credentials, whatever is in .env or the environment. -->
         <env name="META_BUSINESS_ID" value="" force="true"/>
         <env name="META_AD_ACCOUNT_IDS" value="" force="true"/>
         <env name="META_APP_ID" value="" force="true"/>
         <env name="META_APP_SECRET" value="" force="true"/>
         <env name="META_ACCESS_TOKEN" value="" force="true"/>
         <env name="META_GRAPH_VERSION" value="" force="true"/>
+        <env name="GOOGLE_ADS_CLIENT_ID" value="" force="true"/>
+        <env name="GOOGLE_ADS_CLIENT_SECRET" value="" force="true"/>
+        <env name="GOOGLE_ADS_REFRESH_TOKEN" value="" force="true"/>
+        <env name="GOOGLE_ADS_LOGIN_CUSTOMER_ID" value="" force="true"/>
+        <env name="GOOGLE_ADS_CUSTOMER_IDS" value="" force="true"/>
+        <env name="GOOGLE_ADS_API_VERSION" value="" force="true"/>
     </php>
 </phpunit>
