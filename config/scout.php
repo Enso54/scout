@@ -2,7 +2,7 @@
 
 /*
  * Scout's own settings. Secrets come from .env only; never put values here.
- * Nothing reads the Meta settings yet: the collector arrives in step 3.
+ * The Meta collector (App\Meta, scout:meta:collect and scout:meta:backfill) reads the Meta settings.
  */
 return [
 
@@ -17,7 +17,21 @@ return [
         'app_id' => env('META_APP_ID'),
         'app_secret' => env('META_APP_SECRET'),
         'access_token' => env('META_ACCESS_TOKEN'),
-        'graph_version' => env('META_GRAPH_VERSION'),
+        'graph_version' => env('META_GRAPH_VERSION') ?: 'v26.0',
+
+        // Rate limits: percent used, from Meta's usage headers. Above the first, wait between calls; above the
+        // second, stop the run.
+        'slow_down_above' => 75,
+        'stop_above' => 95,
+
+        // How far back the history backfill tries to go (Meta keeps about 37 months).
+        'backfill_months' => 37,
     ],
+
+    // Campaigns: "Ending within 48h".
+    'ending_soon_hours' => 48,
+
+    // Best and worst ads: ads that spent less than this in the period are left out (rupees).
+    'analytics_min_spend' => 500,
 
 ];

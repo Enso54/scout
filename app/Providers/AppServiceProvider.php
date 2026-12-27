@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Livewire\Hooks\FirstLoginHook;
+use App\Meta\MetaClient;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Auth\Events\Failed;
@@ -22,6 +23,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // First-login steps for Livewire actions. Registered here because Livewire wires up its hooks when it boots.
         ComponentHookRegistry::register(FirstLoginHook::class);
+
+        // One client per command, so its call count and rate-limit reading cover the whole run.
+        $this->app->scoped(MetaClient::class);
     }
 
     public function boot(): void
