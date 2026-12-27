@@ -2,6 +2,7 @@
 
 namespace App\Meta;
 
+use App\Support\AdsClient;
 use Generator;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
@@ -17,7 +18,7 @@ use Illuminate\Support\Sleep;
  * - Meta's usage headers are read after every call: above 75% it waits between calls, above 95% it stops the run.
  * - Errors are thrown as MetaException with a redacted message, without the original exception (which has the URL).
  */
-class MetaClient
+class MetaClient implements AdsClient
 {
     private const BASE = 'https://graph.facebook.com/';
 
@@ -39,6 +40,11 @@ class MetaClient
     public function usage(): float
     {
         return $this->usage;
+    }
+
+    public function limitUsed(): string
+    {
+        return "rate limit {$this->usage}% used";
     }
 
     /** One object. */

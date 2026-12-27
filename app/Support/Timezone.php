@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Meta;
+namespace App\Support;
 
 /**
- * Meta still says Asia/Calcutta. PHP on Ubuntu and Debian uses the system's timezone list, which may leave such old
+ * Meta and Google still say Asia/Calcutta. PHP on Ubuntu and Debian uses the system's timezone list, which may leave such old
  * names out (package tzdata-legacy), so always use today's name.
  */
 final class Timezone

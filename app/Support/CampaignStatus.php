@@ -47,6 +47,12 @@ enum CampaignStatus: string
         return $campaign->endsAt()?->lte($now) ? self::Ended : self::Paused;
     }
 
+    /** Showing ads now. */
+    public function isRunning(): bool
+    {
+        return in_array($this, [self::Live, self::Ending], true);
+    }
+
     public function label(): string
     {
         return match ($this) {

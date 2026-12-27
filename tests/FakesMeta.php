@@ -21,7 +21,7 @@ trait FakesMeta
         config(['scout.meta.access_token' => self::TOKEN, 'scout.meta.app_secret' => self::APP_SECRET, 'scout.meta.ad_account_ids' => ['act_1']]);
         // A folder per test process: the devbox's own collector, or another test run, may hold the real locks.
         is_dir($locks = sys_get_temp_dir().'/scout-tests-'.getmypid()) || mkdir($locks);
-        config(['scout.meta.lock_dir' => $locks]);
+        config(['scout.lock_dir' => $locks]);
         Sleep::fake();
         $this->meta = $answers;
         Http::preventStrayRequests();

@@ -10,6 +10,9 @@ return [
     // Idle logins end after SESSION_LIFETIME minutes.
     'session_hours' => (int) env('SCOUT_SESSION_HOURS', 12),
 
+    // Where the collector commands keep their lock files (one run of each at a time).
+    'lock_dir' => dirname(__DIR__).'/storage/framework',
+
     'meta' => [
         'business_id' => env('META_BUSINESS_ID'),
         // Comma separated in .env; a list here. Key everything on these IDs, never on account names.
@@ -26,9 +29,6 @@ return [
 
         // How far back the history backfill tries to go (Meta keeps about 37 months).
         'backfill_months' => 37,
-
-        // Where the two commands keep their lock files (one run of each at a time).
-        'lock_dir' => dirname(__DIR__).'/storage/framework',
     ],
 
     // Campaigns: "Ending within 48h".
