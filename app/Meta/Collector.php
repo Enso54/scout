@@ -53,16 +53,17 @@ class Collector
     {
         $data = $this->client->get($account, ['fields' => 'id,name,account_status,disable_reason,is_prepay_account,balance,amount_spent,spend_cap,currency,timezone_name']);
         $paise = fn (string $key) => isset($data[$key]) ? (int) $data[$key] : null;
+        $timezone = Timezone::current($data['timezone_name'] ?? null);
         $values = [
             'account_status' => $data['account_status'] ?? null, 'disable_reason' => $data['disable_reason'] ?? null,
             'is_prepay_account' => $data['is_prepay_account'] ?? null, 'balance_paise' => $paise('balance'),
             'amount_spent_paise' => $paise('amount_spent'), 'spend_cap_paise' => $paise('spend_cap') ?: null,
-            'currency' => $data['currency'] ?? null, 'timezone' => $data['timezone_name'] ?? null,
+            'currency' => $data['currency'] ?? null, 'timezone' => $timezone,
         ];
         AdAccount::updateOrCreate(['id' => $account], $values + ['platform' => 'meta', 'name' => $data['name'] ?? null, 'fetched_at' => now()]);
         DB::table('ad_account_history')->insert($values + ['ad_account_id' => $account, 'collector_run_id' => $run->id, 'recorded_at' => now()]);
 
-        return $data['timezone_name'] ?? config('app.timezone');
+        return $timezone;
     }
 
     /** Today's impressions so far for every campaign that is live or has shown ads today (0 counts: it's a signal). */

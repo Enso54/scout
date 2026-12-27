@@ -36,6 +36,7 @@ class MetaCollectTest extends TestCase
         $this->assertGuest(); // the scheduler has no user
         $account = AdAccount::sole();
         $this->assertSame([723041, 10399714, 20000000], [$account->balance_paise, $account->amount_spent_paise, $account->spend_cap_paise]);
+        $this->assertSame('Asia/Kolkata', $account->timezone); // Meta said Asia/Calcutta, which Ubuntu may not know
         $this->assertDatabaseHas('ad_account_history', ['ad_account_id' => 'act_1', 'balance_paise' => 723041]);
         $set = AdSet::sole();
         $this->assertSame(40000, $set->daily_budget_paise);

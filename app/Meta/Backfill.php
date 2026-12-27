@@ -19,7 +19,7 @@ class Backfill
      */
     public function run(string $account, callable $say): array
     {
-        $timezone = DB::table('ad_accounts')->where('id', $account)->value('timezone') ?? config('app.timezone');
+        $timezone = Timezone::current(DB::table('ad_accounts')->where('id', $account)->value('timezone'));
         $yesterday = CarbonImmutable::yesterday($timezone);
         $oldest = CarbonImmutable::today($timezone)->subMonthsNoOverflow(config('scout.meta.backfill_months'));
         $months = $rows = 0;

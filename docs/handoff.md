@@ -100,6 +100,8 @@ the backfill has done.
 - **Rate limits**: above 75% used it waits between calls, above 95% the run stops and says why in `collector_runs`.
 - **Quality rankings**: Meta gives them for about six weeks only, and asking for older ones makes calls three times
   slower, so they are requested only for the last 60 days.
+- **Timezone**: Meta says `Asia/Calcutta`; `App\Meta\Timezone` turns it into `Asia/Kolkata`, because PHP on Ubuntu may
+  not know the old name (the devbox image does, so only CI and the server would fail).
 - **Locks** are files (`storage/framework/scout-meta-*.lock`), which the system frees when a run is killed.
 - **Errors**: `MetaException` redacts its message and never carries the original exception, whose text has the URL. Don't
   log or rethrow anything from the HTTP client directly.
