@@ -8,7 +8,6 @@ use App\Meta\RateLimitException;
 use App\Meta\Redactor;
 use App\Models\CollectorRun;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -17,16 +16,15 @@ abstract class MetaCommand extends Command
 {
     protected const KIND = '';
 
-    /** Seconds after which the lock of a killed run lets go. */
-    protected const LOCK = 1200;
-
     /** The work for every ad account; returns the run's stats. */
     abstract protected function work(CollectorRun $run, array $accounts): array;
 
     public function handle(MetaClient $client): int
     {
-        $lock = Cache::lock('scout:meta:'.static::KIND, static::LOCK);
-        if (! $lock->get()) {
+        // A file lock, because the system lets go of it when the process dies, however it dies: a killed backfill can
+        // be started again at once.
+        $lock = fopen(config('scout.meta.lock_dir').'/scout-meta-'.static::KIND.'.lock', 'c');
+        if (! $lock || ! flock($lock, LOCK_EX | LOCK_NB)) {
             $this->warn('Already running.');
 
             return self::SUCCESS;
@@ -55,7 +53,7 @@ abstract class MetaCommand extends Command
 
             return self::FAILURE;
         } finally {
-            $lock->release();
+            fclose($lock);
         }
     }
 }

@@ -10,7 +10,12 @@ use Illuminate\Support\Facades\DB;
 class Insights
 {
     private const FIELDS = 'date_start,ad_id,ad_name,adset_id,adset_name,campaign_id,campaign_name,objective,spend,impressions,reach,'
-        .'frequency,clicks,inline_link_clicks,ctr,cpc,cpm,actions,quality_ranking,engagement_rate_ranking,conversion_rate_ranking';
+        .'frequency,clicks,inline_link_clicks,ctr,cpc,cpm,actions';
+
+    private const RANKINGS = ['quality_ranking', 'engagement_rate_ranking', 'conversion_rate_ranking'];
+
+    /** Meta gives rankings for about six weeks; asking for them on older days only makes it three times slower. */
+    private const RANKING_DAYS = 60;
 
     private const PAGE = 200;
 
@@ -19,13 +24,14 @@ class Insights
     /** Saves the days from $since to $until (inclusive) and returns the number of rows. Safe to repeat. */
     public function collect(string $account, CarbonImmutable $since, CarbonImmutable $until): int
     {
+        $rankings = $until->diffInDays(now()) <= self::RANKING_DAYS ? self::RANKINGS : [];
         try {
             $count = 0;
             foreach ($this->client->pages("{$account}/insights", [
-                'level' => 'ad', 'time_increment' => 1, 'fields' => self::FIELDS, 'limit' => self::PAGE,
+                'level' => 'ad', 'time_increment' => 1, 'fields' => implode(',', [self::FIELDS, ...$rankings]), 'limit' => self::PAGE,
                 'time_range' => ['since' => $since->toDateString(), 'until' => $until->toDateString()],
             ]) as $rows) {
-                $this->save($account, $rows);
+                $this->save($account, $rows, $rankings);
                 $count += count($rows);
             }
 
@@ -44,13 +50,12 @@ class Insights
         }
     }
 
-    private function save(string $account, array $rows): void
+    private function save(string $account, array $rows, array $rankings): void
     {
         $now = now();
         $this->addUnknownObjects($account, $rows, $now);
-        $ranking = fn (array $r, string $key) => isset($r[$key]) ? mb_substr($r[$key], 0, 40) : null;
 
-        $rows = array_map(function (array $r) use ($account, $now, $ranking) {
+        $rows = array_map(function (array $r) use ($account, $now, $rankings) {
             $objective = Objective::of($r['objective'] ?? null);
 
             return [
@@ -61,11 +66,9 @@ class Insights
                 'ctr' => $r['ctr'] ?? null, 'cpc' => $r['cpc'] ?? null, 'cpm' => $r['cpm'] ?? null,
                 'actions' => isset($r['actions']) ? json_encode($r['actions']) : null,
                 'result_type' => $objective->value, 'results' => $objective->results($r),
-                'quality_ranking' => $ranking($r, 'quality_ranking'),
-                'engagement_rate_ranking' => $ranking($r, 'engagement_rate_ranking'),
-                'conversion_rate_ranking' => $ranking($r, 'conversion_rate_ranking'),
                 'fetched_at' => $now,
-            ];
+                // Left out when not asked for, so rankings saved earlier stay.
+            ] + array_combine($rankings, array_map(fn (string $key) => isset($r[$key]) ? mb_substr($r[$key], 0, 40) : null, $rankings));
         }, $rows);
         $update = array_values(array_diff(array_keys($rows[0]), ['ad_id', 'date']));
         DB::table('ad_insights_daily')->upsert($rows, ['ad_id', 'date'], $update);

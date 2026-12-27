@@ -2,15 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Meta\Insights;
 use App\Models\AdAccount;
 use App\Models\AdSet;
 use App\Models\Campaign;
 use App\Models\CollectorRun;
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\Request;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
@@ -71,6 +72,23 @@ class MetaCollectTest extends TestCase
         $this->assertSame(['10:07', '10:22'], [Campaign::sole()->first_seen_at->format('H:i'), Campaign::sole()->last_seen_at->format('H:i')]);
         $this->assertSame(2, DB::table('ad_account_history')->count());
         $this->assertEquals([1000, 1500], DB::table('delivery_snapshots')->orderBy('id')->pluck('impressions')->all());
+    }
+
+    public function test_rankings_are_not_asked_for_on_old_days_and_saved_ones_stay(): void
+    {
+        $this->fakeMeta(['insights' => [$this->insightRow(['date_start' => '2026-10-01'])]]);
+        $insights = app(Insights::class);
+        $day = CarbonImmutable::parse('2026-10-01');
+        $insights->collect('act_1', $day, $day->addDays(30)); // 50 days ago: asked for
+        $this->meta['insights'] = [array_diff_key($this->insightRow(['date_start' => '2026-10-01', 'spend' => '150']), ['quality_ranking' => 1])];
+        $insights->collect('act_1', $day, $day->addDays(10)); // 70 days ago: not
+
+        Http::assertSentInOrder([
+            fn (Request $r) => str_contains($r['fields'], 'quality_ranking'),
+            fn (Request $r) => ! str_contains($r['fields'], 'quality_ranking'),
+        ]);
+        $row = DB::table('ad_insights_daily')->sole();
+        $this->assertEquals([150, 'AVERAGE'], [$row->spend, $row->quality_ranking]);
     }
 
     public function test_status_and_end_time_changes_are_noted(): void
@@ -167,14 +185,17 @@ class MetaCollectTest extends TestCase
         $this->assertTrue($event->withoutOverlapping);
 
         $this->fakeMeta();
-        Cache::lock('scout:meta:collect', 60)->get();
+        $lock = fopen(config('scout.meta.lock_dir').'/scout-meta-collect.lock', 'c');
+        flock($lock, LOCK_EX);
         $this->artisan('scout:meta:collect')->expectsOutput('Already running.');
         Http::assertNothingSent();
+        fclose($lock);
+        $this->artisan('scout:meta:collect')->assertSuccessful();
     }
 
     public function test_a_run_that_was_cut_off_is_closed_by_the_next(): void
     {
-        $dead = CollectorRun::create(['platform' => 'meta', 'kind' => 'collect', 'status' => 'running', 'started_at' => now()->subHours(3)]);
+        $dead = CollectorRun::create(['platform' => 'meta', 'kind' => 'collect', 'status' => 'running', 'started_at' => now()->subMinutes(20)]);
         $this->fakeMeta();
         $this->artisan('scout:meta:collect')->assertSuccessful();
         $this->assertSame('failed', $dead->fresh()->status);

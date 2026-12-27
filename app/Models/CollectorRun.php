@@ -17,10 +17,10 @@ class CollectorRun extends Model
         return ['started_at' => 'datetime', 'finished_at' => 'datetime', 'refreshed_recent_days' => 'boolean', 'stats' => 'array'];
     }
 
+    /** Call only while holding the command's lock: then any other run still marked as running was killed. */
     public static function start(string $kind, string $platform = 'meta'): self
     {
-        // A run that was killed never finished: say so, instead of showing it as running for ever.
-        self::query()->where(['platform' => $platform, 'kind' => $kind, 'status' => 'running'])->where('started_at', '<', now()->subHours($kind === 'backfill' ? 12 : 1))
+        self::query()->where(['platform' => $platform, 'kind' => $kind, 'status' => 'running'])
             ->update(['status' => 'failed', 'finished_at' => now(), 'error' => 'The run was cut off before it finished.']);
 
         return self::create(['platform' => $platform, 'kind' => $kind, 'status' => 'running', 'started_at' => now()]);

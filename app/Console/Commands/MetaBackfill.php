@@ -10,8 +10,6 @@ class MetaBackfill extends MetaCommand
 {
     protected const KIND = 'backfill';
 
-    protected const LOCK = 6 * 3600;
-
     protected $signature = 'scout:meta:backfill';
 
     protected $description = 'Fetch the daily ad figures from as far back as Meta allows, up to yesterday (read-only, resumable)';
