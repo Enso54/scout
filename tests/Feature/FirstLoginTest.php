@@ -3,23 +3,31 @@
 namespace Tests\Feature;
 
 use App\Livewire\Account\Password;
+use App\Livewire\Analytics;
 use App\Livewire\AuditLog as AuditLogPage;
+use App\Livewire\CampaignPage;
+use App\Livewire\Campaigns;
+use App\Livewire\Overview;
 use App\Livewire\Setup\ChangePassword;
 use App\Livewire\Setup\RecoveryCodes;
 use App\Livewire\Setup\TwoFactor;
 use App\Models\AuditLog;
+use App\Models\CampaignSetting;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
+use Tests\BuildsAds;
 use Tests\TestCase;
 
 /** First login as three steps: own password, authenticator app, recovery codes (App\Support\FirstLogin). */
 class FirstLoginTest extends TestCase
 {
+    use BuildsAds;
+
     private const TEMP = 'TempPassword1234ABCD';
 
-    private const PAGES = ['/', '/alerts', '/analytics', '/campaigns', '/settings', '/audit-log', '/account/password', '/account/recovery-codes'];
+    private const PAGES = ['/', '/campaigns', '/campaigns/1', '/analytics', '/alerts', '/settings', '/audit-log', '/account/password', '/account/recovery-codes'];
 
     private function newUser(): User
     {
@@ -29,6 +37,7 @@ class FirstLoginTest extends TestCase
     public function test_a_new_user_goes_through_the_three_steps_and_nothing_else_opens_until_done(): void
     {
         $user = $this->newUser();
+        $this->wholeCampaign('1');
 
         // Step 1: every other page leads here, and the later steps aren't open yet.
         foreach ([...self::PAGES, '/setup/two-factor', '/setup/recovery-codes'] as $url) {
@@ -99,6 +108,26 @@ class FirstLoginTest extends TestCase
         foreach (['/setup/password', '/setup/two-factor', '/setup/recovery-codes'] as $url) {
             $this->actingAs($user)->get($url)->assertRedirect('/');
         }
+    }
+
+    public function test_the_steps_block_the_dashboards_actions_and_show_none_of_its_figures(): void
+    {
+        $this->wholeCampaign('1', ['name' => 'Secret campaign']);
+        $user = $this->newUser();
+        $actions = [
+            [Overview::class, [], fn ($t) => $t->call('$refresh')],
+            [Campaigns::class, [], fn ($t) => $t->call('showAll')],
+            [Campaigns::class, [], fn ($t) => $t->set('status', 'all')],
+            [Analytics::class, [], fn ($t) => $t->set('period', '3months')],
+            [CampaignPage::class, ['campaign' => '1'], fn ($t) => $t->call('toggleAd', '111')],
+            [CampaignPage::class, ['campaign' => '1'], fn ($t) => $t->call('toggleAlwaysOn')],
+        ];
+        foreach ($actions as [$page, $params, $act]) {
+            $response = $act(Livewire::actingAs($user)->test($page, $params))->assertRedirect('/setup/password');
+            $this->assertStringNotContainsString('Secret campaign', json_encode($response->effects));
+        }
+        $this->assertNull(CampaignSetting::find('1'));
+        $this->assertFalse(AuditLog::where('action', 'campaign_always_on')->exists());
     }
 
     public function test_logging_out_always_works_during_the_steps(): void

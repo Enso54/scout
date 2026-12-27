@@ -38,6 +38,7 @@ class MetaBackfillTest extends TestCase
     {
         $this->history();
         $this->artisan('scout:meta:backfill')->assertSuccessful();
+        $this->assertGuest();
 
         $this->assertSame(['2026-12-01..2026-12-19', '2026-11-01..2026-11-30', '2026-10-01..2026-10-31', '2026-09-20..2026-09-30'], $this->asked);
         $this->assertSame(4, DB::table('ad_insights_daily')->count());

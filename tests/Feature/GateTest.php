@@ -24,6 +24,9 @@ class GateTest extends TestCase
         $routes = collect(Router::getRoutes()->getRoutes())
             ->filter(fn (Route $r) => in_array('auth', $r->gatherMiddleware(), true));
         $this->assertGreaterThanOrEqual(11, $routes->count());
+        foreach (['home', 'campaigns', 'campaigns.show', 'analytics'] as $name) {
+            $this->assertTrue($routes->contains(fn (Route $r) => $r->getName() === $name), "$name needs a login");
+        }
         foreach ($routes as $route) {
             if (in_array($route->getName(), $open, true)) {
                 continue;
@@ -54,6 +57,8 @@ class GateTest extends TestCase
             return $allowed;
         });
 
+        $this->wholeCampaign('1');
+        $page = ['campaign' => '1'];
         // Each screen refuses to render without the Gate.
         foreach ([Livewire\Overview::class, Livewire\Alerts::class, Livewire\Analytics::class, Livewire\Campaigns::class, Livewire\Settings::class,
             Livewire\AuditLog::class, Livewire\Account\Password::class, Livewire\Account\RecoveryCodes::class] as $class) {
@@ -63,11 +68,15 @@ class GateTest extends TestCase
             LivewireTest::actingAs($user)->test($class)->assertForbidden();
         }
 
+        $allowed = false;
+        LivewireTest::actingAs($user)->test(Livewire\CampaignPage::class, $page)->assertForbidden();
+
         // Each action, on a screen opened while allowed, is refused once the Gate closes (a role changed).
-        $this->wholeCampaign('1');
-        $page = ['campaign' => '1'];
         $actions = [
             [Livewire\Campaigns::class, fn ($t) => $t->set('range', 'today')],
+            [Livewire\Overview::class, fn ($t) => $t->call('$refresh')],
+            [Livewire\Campaigns::class, fn ($t) => $t->set('status', 'all')],
+            [Livewire\Campaigns::class, fn ($t) => $t->set('objective', 'leads')],
             [Livewire\Campaigns::class, fn ($t) => $t->call('showAll')],
             [Livewire\Analytics::class, fn ($t) => $t->set('period', '3months')],
             [Livewire\CampaignPage::class, fn ($t) => $t->call('toggleAd', '111'), $page],

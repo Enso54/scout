@@ -29,8 +29,7 @@ class AuditLog extends Model
         'user_created' => 'User created (command)',
         'user_reset' => 'Password and two-step login reset (command)',
         'user_removed' => 'User removed (command)',
-        'campaign_always_on' => 'Campaign marked always-on',
-        'campaign_not_always_on' => 'Campaign no longer always-on',
+        'campaign_always_on' => 'Campaign always-on switched',
     ];
 
     protected $guarded = ['id'];

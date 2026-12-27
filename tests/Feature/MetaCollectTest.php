@@ -33,6 +33,7 @@ class MetaCollectTest extends TestCase
         $this->fakeMeta($this->structure() + ['insights' => [$this->insightRow()]]);
         $this->artisan('scout:meta:collect')->assertSuccessful();
 
+        $this->assertGuest(); // the scheduler has no user
         $account = AdAccount::sole();
         $this->assertSame([723041, 10399714, 20000000], [$account->balance_paise, $account->amount_spent_paise, $account->spend_cap_paise]);
         $this->assertDatabaseHas('ad_account_history', ['ad_account_id' => 'act_1', 'balance_paise' => 723041]);

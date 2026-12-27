@@ -105,10 +105,11 @@ class DashboardTest extends TestCase
         $this->wholeCampaign('1', ['name' => 'Runs on']);
         $page = Livewire::test(CampaignPage::class, ['campaign' => '1'])->assertSee('Always-on: no')->call('toggleAlwaysOn')->assertSee('Always-on: yes');
         $this->assertTrue(CampaignSetting::find('1')->always_on);
-        $this->assertSame(['campaign_id' => '1', 'name' => 'Runs on'], AuditLog::where('action', 'campaign_always_on')->sole()->data);
+        $this->assertSame(['campaign_id' => '1', 'name' => 'Runs on', 'always_on' => 'on'], AuditLog::where('action', 'campaign_always_on')->sole()->data);
 
         $page->call('toggleAlwaysOn')->assertSee('Always-on: no');
-        $this->assertSame(1, AuditLog::where('action', 'campaign_not_always_on')->count());
+        $entry = AuditLog::where('action', 'campaign_always_on')->latest('id')->first();
+        $this->assertSame(['off', 'Timothy', 'Campaign always-on switched'], [$entry->data['always_on'], $entry->user_name, $entry->label()]);
     }
 
     public function test_only_the_right_one_of_two_campaigns_with_one_name_starts_always_on(): void

@@ -27,6 +27,12 @@ abstract class DataPage extends Component
         return view('livewire.skeleton');
     }
 
+    /** Every filter change checks the Gate, before anything else runs. */
+    public function updating(): void
+    {
+        $this->authorize('use-scout');
+    }
+
     public function render(): View
     {
         $this->authorize('use-scout');

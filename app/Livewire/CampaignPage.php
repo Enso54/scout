@@ -45,7 +45,7 @@ class CampaignPage extends DataPage
         $setting = CampaignSetting::firstOrNew(['campaign_id' => $campaign->id]);
         $setting->always_on = ! $setting->always_on;
         $setting->save();
-        AuditLog::record($setting->always_on ? 'campaign_always_on' : 'campaign_not_always_on', ['campaign_id' => $campaign->id, 'name' => $campaign->name]);
+        AuditLog::record('campaign_always_on', ['campaign_id' => $campaign->id, 'name' => $campaign->name, 'always_on' => $setting->always_on ? 'on' : 'off']);
     }
 
     protected function data(): array
