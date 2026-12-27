@@ -13,12 +13,12 @@ class ShellTest extends TestCase
     {
         $res = $this->actingAs($this->user())->get('/alerts')->assertOk();
 
-        // Sidebar: all five pages, Alerts marked as the current one.
-        $res->assertSeeInOrder(['id="sidebar"', 'Alerts', 'Analytics', 'Campaigns', 'Settings', 'Audit log'], false)
+        // Sidebar: all six pages, Alerts marked as the current one.
+        $res->assertSeeInOrder(['id="sidebar"', 'Overview', 'Campaigns', 'Analytics', 'Alerts', 'Settings', 'Audit log'], false)
             ->assertSee('lg:w-[260px]', false)->assertSee('lg:data-collapsed:w-16', false)
             ->assertSee('aria-current="page"', false);
-        // Phone tab bar: Alerts, Analytics, Campaigns, More; Settings and Audit log in the More sheet.
-        $res->assertSeeInOrder(['aria-label="Main"', 'Alerts', 'Analytics', 'Campaigns', 'More', 'id="more-sheet"', 'Settings', 'Audit log'], false);
+        // Phone tab bar: Overview, Campaigns, Analytics, Alerts, More; Settings and Audit log in the More sheet.
+        $res->assertSeeInOrder(['aria-label="Main"', 'Overview', 'Campaigns', 'Analytics', 'Alerts', 'More', 'id="more-sheet"', 'Settings', 'Audit log'], false);
         // Account menu: change password, recovery codes, log out.
         $res->assertSeeInOrder(['id="account-menu"', 'Timothy', 'timothy@example.com', 'Change password', 'Recovery codes', 'Log out'], false);
     }
@@ -35,7 +35,7 @@ class ShellTest extends TestCase
     public function test_placeholder_pages_show_the_empty_state(): void
     {
         $user = $this->user();
-        foreach (['/alerts' => 'Alerts', '/analytics' => 'Analytics', '/campaigns' => 'Campaigns', '/settings' => 'Settings'] as $url => $title) {
+        foreach (['/alerts' => 'Alerts', '/settings' => 'Settings'] as $url => $title) {
             $this->actingAs($user)->get($url)->assertOk()->assertSee("<title>$title · Scout</title>", false)->assertSee('Nothing here yet');
         }
     }

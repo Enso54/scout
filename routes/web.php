@@ -8,11 +8,11 @@ Route::middleware(config('fortify.middleware', ['web']))->group(base_path('route
 
 // Every page needs a login and the use-scout Gate (also checked in each component's render() and actions).
 Route::middleware(['auth', 'can:use-scout'])->group(function () {
-    Route::redirect('/', '/alerts')->name('home');
-
-    Route::get('/alerts', Livewire\Alerts::class)->name('alerts');
-    Route::get('/analytics', Livewire\Analytics::class)->name('analytics');
+    Route::get('/', Livewire\Overview::class)->name('home');
     Route::get('/campaigns', Livewire\Campaigns::class)->name('campaigns');
+    Route::get('/campaigns/{campaign}', Livewire\CampaignPage::class)->name('campaigns.show')->where('campaign', '[0-9]+');
+    Route::get('/analytics', Livewire\Analytics::class)->name('analytics');
+    Route::get('/alerts', Livewire\Alerts::class)->name('alerts');
     Route::get('/settings', Livewire\Settings::class)->name('settings');
     Route::get('/audit-log', Livewire\AuditLog::class)->name('audit-log');
 

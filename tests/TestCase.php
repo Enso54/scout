@@ -5,6 +5,8 @@ namespace Tests;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
 
 abstract class TestCase extends BaseTestCase
@@ -22,6 +24,8 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
         $this->withoutDefer(); // run "after the response" work immediately in tests
+        Livewire::withoutLazyLoading(); // pages with figures render at once, without the loading skeleton
+        Http::preventStrayRequests();
     }
 
     /** A user who has done the first-login steps (own password, authenticator app, recovery codes saved). */

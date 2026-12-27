@@ -25,8 +25,7 @@ class LoginTest extends TestCase
         $this->get('/two-factor-challenge')->assertOk()->assertSee('Authenticator code or recovery code');
         $this->post('/two-factor-challenge', ['code' => $this->otp()])->assertRedirect('/');
         $this->assertAuthenticatedAs($user);
-        $this->get('/')->assertRedirect('/alerts');
-        $this->get('/alerts')->assertOk()->assertSee('Nothing here yet');
+        $this->get('/')->assertOk()->assertSee('<title>Overview · Scout</title>', false);
         $this->assertNotNull($user->fresh()->last_login_at);
         $this->assertTrue(AuditLog::where('action', 'login')->where('user_id', $user->id)->exists());
 
