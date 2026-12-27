@@ -51,6 +51,9 @@ via Vite, MariaDB 10.11. Login with Fortify + TOTP two-step login, copied from S
 - Ad-account money fields (`balance`, `amount_spent`, `spend_cap`) are strings in **paise**; Insights `spend` is in
   **rupees**.
 - Every list call must follow paging.
+- **Read-only**: call Meta only through `App\Meta\MetaClient`, which can only GET, sends the token in a header, follows
+  paging by cursor, watches the rate limit and redacts errors. Pages never call Meta; they read Scout's tables.
+- Campaign status comes only from `Campaign::currentStatus()`; Meta's campaign `effective_status` is not a delivery signal.
 - Meta's `paging.next` URL contains the access token, so never log, store or display request or paging URLs, and redact
   `access_token` in any HTTP logging.
 
@@ -69,6 +72,7 @@ Everything runs in Docker, compose project `scout` (containers, network and volu
 docker compose up -d                                          # start (app, scheduler, db)
 docker compose down                                           # stop
 docker compose exec app php artisan test                      # tests (SQLite in memory)
+docker compose exec app php artisan scout:meta:collect        # one collector run (the scheduler does it 4 times an hour)
 docker compose exec app php artisan scout:user:create you@example.com "Name"   # a user (temporary password, shown once)
 docker compose run --rm vite sh -c "npm install && npm run build"   # rebuild CSS
 docker compose --profile frontend up vite                     # live CSS while editing views

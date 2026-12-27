@@ -98,10 +98,10 @@ Where Scout's design differs from Suvadi's:
 
 - **One admin user**, so no role-based menus. Every page still checks the `use-scout` Gate.
 - **Desktop first**, but every screen works at 360 px wide.
-- **Menu**: Alerts, Analytics, Campaigns, Settings, Audit log.
+- **Menu**: Overview (home), Campaigns, Analytics, Alerts, Settings, Audit log.
   - Desktop (1024 px and up): Suvadi's sidebar, 260 px, collapsible to 64 px icons (button at its top). The choice is
     remembered in a cookie, so the page never jumps.
-  - Phone and tablet (under 1024 px): bottom tab bar with Alerts, Analytics, Campaigns, More; Settings and Audit log are
+  - Phone and tablet (under 1024 px): bottom tab bar with Overview, Campaigns, Analytics, Alerts, More; Settings and Audit log are
     under More. (Suvadi as built also switches at 1024 px rather than collapsing the sidebar on tablets.)
 - **Top bar**: page title, and the account menu on every size: Change password, Recovery codes, Log out.
 - **Login**: as Suvadi's, a centred card with email and password, then the code step. No staff/WhatsApp tab.
@@ -117,3 +117,11 @@ Where Scout's design differs from Suvadi's:
 | Snoozed | #737373 | #a1a1a1 (lighter: #737373 is 3.8:1 on cards) | `severity-snoozed`, `severity-snoozed-text` |
 
 Use `<x-severity-badge severity="urgent" />`.
+
+- **Pages with figures** extend `App\Livewire\DataPage`, which gives them the four states, and show `<x-freshness />`
+  ("Meta: updated 5m ago"; amber after 45 minutes; the last run's error in red).
+- **Campaign status badges** (`<x-campaign-status>`): Live green, Ending within 48h amber, Scheduled blue, Paused and Ended
+  grey. Always-on is teal.
+- **Wide tables** become one block per row under 1024 px (Campaigns); day-by-day tables scroll sideways inside their card.
+- **Charts**: `window.scoutChart` (Chart.js, loaded only when a page draws a chart). A platform keeps its colour: Meta
+  `chart-1`, Google `chart-2`. Every chart has the same figures as a table under it.
