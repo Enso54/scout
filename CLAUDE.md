@@ -1,7 +1,7 @@
 # Scout: notes for Claude Code
 
-In-house watchdog for Dr Vanchilingam Hospital's paid ads (Meta first, Google later). Every 15 minutes it collects ad
-data from the Meta Marketing API, posts alerts to a Zoho Cliq channel when ads stop running or are about to, and shows
+In-house watchdog for Dr Vanchilingam Hospital's paid ads (Meta first, Google beside it). Every 15 minutes it collects ad
+data from the Meta Marketing API and the Google Ads API, posts alerts to a Zoho Cliq channel when ads stop running or are about to, and shows
 alert history plus a few owner analytics views. One admin user. Phase 2: Facebook/Instagram comment moderation.
 Read `docs/handoff.md` first (status, how to run it, what's next); the plan is in `docs/requirements.md`.
 
@@ -12,7 +12,7 @@ Read `docs/handoff.md` first (status, how to run it, what's next); the plan is i
   never link or import from Suvadi's folder.
 - **Never open, read or print any `.env` file**, or anything under `/home/timothy/.scout/`. Use `.env.example` for
   variable names.
-- **No secrets** in code, commits, logs, test fixtures or output. (`phpunit.xml` blanks every `META_*` value, so tests
+- **No secrets** in code, commits, logs, test fixtures or output. (`phpunit.xml` blanks every `META_*` and `GOOGLE_ADS_*` value, so tests
   never see real credentials.)
 - **No pull requests.** Push the branch and stop.
 
@@ -57,6 +57,13 @@ via Vite, MariaDB 10.11. Login with Fortify + TOTP two-step login, copied from S
 - Meta's `paging.next` URL contains the access token, so never log, store or display request or paging URLs, and redact
   `access_token` in any HTTP logging.
 
+## Google rules
+
+- **Read-only**: call Google Ads only through `App\Google\GoogleClient` (GAQL queries, `App\Google\Query`). No developer token.
+- Every request counts against a daily limit shared by all copies of Scout: combine fields, don't add queries lightly.
+- `cost_micros` is millionths of a rupee. Performance Max has no ads: its figures are at campaign level (`level`).
+- Never log, store or show the access token, refresh token or client secret (the cached access token is encrypted).
+
 ## Devbox
 
 Everything runs in Docker, compose project `scout` (containers, network and volume are `scout-*`, never Suvadi's).
@@ -73,6 +80,7 @@ docker compose up -d                                          # start (app, sche
 docker compose down                                           # stop
 docker compose exec app php artisan test                      # tests (SQLite in memory)
 docker compose exec app php artisan scout:meta:collect        # one collector run (the scheduler does it 4 times an hour)
+docker compose exec app php artisan scout:google:collect      # the same for Google
 docker compose exec app php artisan scout:user:create you@example.com "Name"   # a user (temporary password, shown once)
 docker compose run --rm vite sh -c "npm install && npm run build"   # rebuild CSS
 docker compose --profile frontend up vite                     # live CSS while editing views
