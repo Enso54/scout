@@ -16,7 +16,7 @@ class GateTest extends TestCase
 {
     use BuildsAds;
 
-    private const PAGES = ['/', '/campaigns', '/campaigns/1', '/analytics', '/alerts', '/settings', '/audit-log', '/account/password', '/account/recovery-codes'];
+    private const PAGES = ['/', '/campaigns', '/campaigns/1', '/campaigns/2', '/analytics', '/alerts', '/settings', '/audit-log', '/account/password', '/account/recovery-codes'];
 
     public function test_every_logged_in_route_has_the_gate(): void
     {
@@ -39,6 +39,7 @@ class GateTest extends TestCase
     {
         $user = $this->user();
         $this->wholeCampaign('1');
+        $this->googleCampaign('2');
         foreach (self::PAGES as $url) {
             $this->actingAs($user)->get($url)->assertOk();
         }
@@ -58,6 +59,7 @@ class GateTest extends TestCase
         });
 
         $this->wholeCampaign('1');
+        $this->googleCampaign('2');
         $page = ['campaign' => '1'];
         // Each screen refuses to render without the Gate.
         foreach ([Livewire\Overview::class, Livewire\Alerts::class, Livewire\Analytics::class, Livewire\Campaigns::class, Livewire\Settings::class,
@@ -77,10 +79,12 @@ class GateTest extends TestCase
             [Livewire\Overview::class, fn ($t) => $t->call('$refresh')],
             [Livewire\Campaigns::class, fn ($t) => $t->set('status', 'all')],
             [Livewire\Campaigns::class, fn ($t) => $t->set('objective', 'leads')],
+            [Livewire\Campaigns::class, fn ($t) => $t->set('platform', 'google')],
             [Livewire\Campaigns::class, fn ($t) => $t->call('showAll')],
             [Livewire\Analytics::class, fn ($t) => $t->set('period', '3months')],
             [Livewire\CampaignPage::class, fn ($t) => $t->call('toggleAd', '111'), $page],
             [Livewire\CampaignPage::class, fn ($t) => $t->call('toggleAlwaysOn'), $page],
+            [Livewire\CampaignPage::class, fn ($t) => $t->call('toggleAlwaysOn'), ['campaign' => '2']],
             [Livewire\AuditLog::class, fn ($t) => $t->set('action', 'login')],
             [Livewire\Account\Password::class, fn ($t) => $t->call('changePassword')],
             [Livewire\Account\RecoveryCodes::class, fn ($t) => $t->call('show')],
@@ -94,7 +98,7 @@ class GateTest extends TestCase
             $allowed = false;
             $act($test)->assertForbidden();
         }
-        $this->assertNull(CampaignSetting::find('1'));
+        $this->assertSame(0, CampaignSetting::whereKey(['1', '2'])->count());
     }
 
     public function test_the_setup_steps_check_the_gate_too(): void

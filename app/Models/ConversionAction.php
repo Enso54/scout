@@ -23,6 +23,6 @@ class ConversionAction extends Model
     /** Google counted a conversion for it in the last 30 days. */
     public function isRecording(): bool
     {
-        return $this->status === 'ENABLED' && ($this->last_conversion_date?->gte(today()->subDays(30)) ?? false);
+        return $this->status === 'ENABLED' && ($this->last_conversion_date?->gte(today()->subDays(29)) ?? false);
     }
 }

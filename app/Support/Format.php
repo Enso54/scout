@@ -34,6 +34,12 @@ final class Format
         return $format->format((float) $value);
     }
 
+    /** A count that Google may split between ads: 12, or 12.5. */
+    public static function count(float|int|string|null $value): string
+    {
+        return self::number($value, $value === null || fmod((float) $value, 1) === 0.0 ? 0 : 1);
+    }
+
     public static function percent(?float $value, int $decimals = 1): string
     {
         return $value === null ? '–' : self::number($value, $decimals).'%';

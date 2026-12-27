@@ -1,4 +1,4 @@
-@php use App\Support\CampaignStatus; use App\Support\Format; use App\Support\Objective; use App\Support\Platform; @endphp
+@php use App\Support\CampaignStatus; use App\Support\ChannelType; use App\Support\Format; use App\Support\Objective; use App\Support\Platform; @endphp
 <div class="space-y-4">
     <x-freshness />
     <div class="flex flex-wrap items-end gap-3">
@@ -7,10 +7,16 @@
                 <option value="running">Live and ending soon</option><option value="all">All</option>
                 @foreach (CampaignStatus::cases() as $s)<option value="{{ $s->value }}">{{ $s->label() }}</option>@endforeach
             </select></div>
-        <div><label class="label" for="objective">Objective</label>
+        <div><label class="label" for="platform">Platform</label>
+            <select id="platform" wire:model.live="platform" class="field w-auto">
+                <option value="">All</option>
+                @foreach (Platform::ALL as $value => [$name])<option value="{{ $value }}">{{ $name }}</option>@endforeach
+            </select></div>
+        <div><label class="label" for="objective">Objective or type</label>
             <select id="objective" wire:model.live="objective" class="field w-auto">
                 <option value="">All</option>
-                @foreach (Objective::cases() as $o)<option value="{{ $o->value }}">{{ $o->label() }}</option>@endforeach
+                <optgroup label="Meta">@foreach (Objective::cases() as $o)<option value="{{ $o->value }}">{{ $o->label() }}</option>@endforeach</optgroup>
+                <optgroup label="Google">@foreach (ChannelType::cases() as $o)<option value="{{ $o->value }}">{{ $o->label() }}</option>@endforeach</optgroup>
             </select></div>
         <x-date-range :range="$range" />
     </div>
@@ -28,11 +34,11 @@
             <div class="hidden overflow-x-auto lg:block">
                 <table class="w-full">
                     <thead class="border-b border-border"><tr>
-                        <th class="th">Campaign</th><th class="th">Platform</th><th class="th">Status</th><th class="th">Objective</th><th class="th">Start</th><th class="th">End</th>
+                        <th class="th">Campaign</th><th class="th">Platform</th><th class="th">Status</th><th class="th">Objective or type</th><th class="th">Start</th><th class="th">End</th>
                         <th class="th text-right">Spend</th><th class="th text-right">Impressions</th><th class="th text-right">Clicks</th>
                     </tr></thead>
                     <tbody class="divide-y divide-border">
-                        @foreach ($rows as ['campaign' => $c, 'status' => $s, 'objective' => $o, 'figures' => $f])
+                        @foreach ($rows as ['campaign' => $c, 'status' => $s, 'kind' => $o, 'figures' => $f])
                             <tr wire:key="row-{{ $c->id }}" class="hover:bg-muted/40">
                                 <td class="td min-w-56"><a href="{{ route('campaigns.show', $c->id) }}" wire:navigate class="font-medium [overflow-wrap:anywhere] hover:underline">{{ $c->name }}</a>
                                     <div class="mt-0.5 font-mono text-xs text-muted-foreground">{{ $c->id }}</div>
@@ -52,7 +58,7 @@
             </div>
             {{-- Phone and tablet: one block per campaign --}}
             <ul class="divide-y divide-border lg:hidden">
-                @foreach ($rows as ['campaign' => $c, 'status' => $s, 'objective' => $o, 'figures' => $f])
+                @foreach ($rows as ['campaign' => $c, 'status' => $s, 'kind' => $o, 'figures' => $f])
                     <li wire:key="card-{{ $c->id }}"><a href="{{ route('campaigns.show', $c->id) }}" wire:navigate class="block space-y-2 p-4 hover:bg-muted/40">
                         <div class="font-medium [overflow-wrap:anywhere]">{{ $c->name }}</div>
                         <div class="font-mono text-xs text-muted-foreground">{{ $c->id }}</div>
