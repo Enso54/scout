@@ -4,6 +4,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends git unzip libzi
     && docker-php-ext-install pdo_mysql zip intl bcmath \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+# Keep function arguments (a typed password, say) out of exception stack traces and logs. Set the same on the server.
+RUN echo "zend.exception_ignore_args = On" > /usr/local/etc/php/conf.d/scout.ini
 
 # Run as the host user, so vendor/, storage/ and anything artisan writes stay owned by you, not root.
 ARG UID=1000

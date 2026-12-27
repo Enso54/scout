@@ -2,21 +2,14 @@
 
 namespace Tests\Feature;
 
-use App\Livewire\Home;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class SkeletonTest extends TestCase
 {
-    use RefreshDatabase;
-
-    public function test_home_page_shows_scout(): void
+    public function test_home_sends_guests_to_the_login_page(): void
     {
-        $this->get('/')
-            ->assertOk()
-            ->assertSeeLivewire(Home::class)
-            ->assertSee('<title>Scout</title>', false)
-            ->assertSee('Scout');
+        $this->get('/')->assertRedirect('/login');
+        $this->get('/login')->assertOk()->assertSee('<title>Log in · Scout</title>', false);
     }
 
     public function test_health_route_answers(): void

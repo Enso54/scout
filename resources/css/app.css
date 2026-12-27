@@ -5,7 +5,6 @@
 @import '@fontsource/noto-sans-tamil/600.css';
 @import 'tailwindcss';
 
-@source '../../storage/framework/views/*.php';
 @source '../views/**/*.blade.php';
 @source '../../app/**/*.php';
 
@@ -40,6 +39,16 @@
     --color-chart-3: #3a7d96;
     --color-chart-4: #ffb900;
     --color-chart-5: #fe9a00;
+
+    /* Alert severity badges (docs/design.md, Scout differences): the outline and tint use the colour as given;
+       -text is a lighter shade where the colour itself is too dark to read as small text (WCAG AA 4.5:1). */
+    --color-severity-urgent: #e7000b;
+    --color-severity-urgent-text: #ff6467;
+    --color-severity-warning: #f2a618;
+    --color-severity-info: #0099e0;
+    --color-severity-resolved: #1eab53;
+    --color-severity-snoozed: #737373;
+    --color-severity-snoozed-text: #a1a1a1;
 
     --radius-sm: 6px;
     --radius-md: 8px;

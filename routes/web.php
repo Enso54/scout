@@ -1,6 +1,26 @@
 <?php
 
-use App\Livewire\Home;
+use App\Livewire;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', Home::class)->name('home');
+// Fortify: log in, the two-step code screen, log out (only these; see routes/fortify.php).
+Route::middleware(config('fortify.middleware', ['web']))->group(base_path('routes/fortify.php'));
+
+// Every page needs a login and the use-scout Gate (also checked in each component's render() and actions).
+Route::middleware(['auth', 'can:use-scout'])->group(function () {
+    Route::redirect('/', '/alerts')->name('home');
+
+    Route::get('/alerts', Livewire\Alerts::class)->name('alerts');
+    Route::get('/analytics', Livewire\Analytics::class)->name('analytics');
+    Route::get('/campaigns', Livewire\Campaigns::class)->name('campaigns');
+    Route::get('/settings', Livewire\Settings::class)->name('settings');
+    Route::get('/audit-log', Livewire\AuditLog::class)->name('audit-log');
+
+    Route::get('/account/password', Livewire\Account\Password::class)->name('account.password');
+    Route::get('/account/recovery-codes', Livewire\Account\RecoveryCodes::class)->name('account.recovery-codes');
+
+    // First-login steps (App\Support\FirstLogin); RequireFirstLoginSetup opens only the current one.
+    Route::get('/setup/password', Livewire\Setup\ChangePassword::class)->name('setup.password');
+    Route::get('/setup/two-factor', Livewire\Setup\TwoFactor::class)->name('setup.two-factor');
+    Route::get('/setup/recovery-codes', Livewire\Setup\RecoveryCodes::class)->name('setup.recovery-codes');
+});

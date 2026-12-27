@@ -6,6 +6,10 @@
  */
 return [
 
+    // Every login ends after this many hours, however active (App\Http\Middleware\SessionLimits).
+    // Idle logins end after SESSION_LIFETIME minutes.
+    'session_hours' => (int) env('SCOUT_SESSION_HOURS', 12),
+
     'meta' => [
         'business_id' => env('META_BUSINESS_ID'),
         // Comma separated in .env; a list here. Key everything on these IDs, never on account names.
