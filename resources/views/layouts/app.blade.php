@@ -16,15 +16,18 @@
     $collapsed = App\Support\Sidebar::collapsed(request());
     // [route, label, icon]
     $menu = [
-        ['alerts', 'Alerts', 'bell'],
-        ['analytics', 'Analytics', 'chart'],
+        ['home', 'Overview', 'dashboard'],
         ['campaigns', 'Campaigns', 'megaphone'],
+        ['analytics', 'Analytics', 'chart'],
+        ['alerts', 'Alerts', 'bell'],
         ['settings', 'Settings', 'settings'],
         ['audit-log', 'Audit log', 'scroll'],
     ];
     $tabs = array_slice($menu, 0, 3);
     $more = array_slice($menu, 3);
-    $moreActive = collect($more)->contains(fn ($m) => request()->routeIs($m[0]));
+    // A campaign's own page keeps Campaigns marked.
+    $here = fn (string $route) => request()->routeIs($route, $route.'.*');
+    $moreActive = collect($more)->contains(fn ($m) => $here($m[0]));
 @endphp
 <body class="h-full">
 <div class="min-h-full lg:flex">
@@ -39,9 +42,9 @@
         </div>
         <nav class="flex-1 space-y-1 p-3" aria-label="Main">
             @foreach ($menu as [$route, $label, $icon])
-                <a href="{{ route($route) }}" wire:navigate title="{{ $label }}" @if (request()->routeIs($route)) aria-current="page" @endif
+                <a href="{{ route($route) }}" wire:navigate title="{{ $label }}" @if ($here($route)) aria-current="page" @endif
                    @class(['flex h-9 items-center gap-3 rounded-md px-3 font-medium transition-colors duration-150 group-data-collapsed/side:justify-center group-data-collapsed/side:px-0',
-                    'bg-primary/10 text-foreground' => request()->routeIs($route), 'text-muted-foreground hover:bg-muted hover:text-foreground' => ! request()->routeIs($route)])>
+                    'bg-primary/10 text-foreground' => $here($route), 'text-muted-foreground hover:bg-muted hover:text-foreground' => ! $here($route)])>
                     <x-icon :name="$icon" class="size-4 shrink-0" /><span class="truncate group-data-collapsed/side:sr-only">{{ $label }}</span>
                 </a>
             @endforeach
@@ -83,8 +86,8 @@
 <nav x-data="{ more: false }" x-on:keydown.escape.window="more = false" class="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Main">
     <div class="grid grid-cols-4">
         @foreach ($tabs as [$route, $label, $icon])
-            <a href="{{ route($route) }}" wire:navigate @if (request()->routeIs($route)) aria-current="page" @endif
-               @class(['flex h-14 flex-col items-center justify-center gap-1 text-xs', 'text-foreground' => request()->routeIs($route), 'text-muted-foreground' => ! request()->routeIs($route)])>
+            <a href="{{ route($route) }}" wire:navigate @if ($here($route)) aria-current="page" @endif
+               @class(['flex h-14 flex-col items-center justify-center gap-1 text-xs', 'text-foreground' => $here($route), 'text-muted-foreground' => ! $here($route)])>
                 <x-icon :name="$icon" class="size-5" />{{ $label }}</a>
         @endforeach
         <button type="button" x-on:click="more = true" x-bind:aria-expanded="more" aria-controls="more-sheet"
@@ -98,7 +101,7 @@
             <button type="button" class="btn-ghost px-3" x-on:click="more = false"><x-icon name="x" /><span class="sr-only">Close</span></button>
         </div>
         @foreach ($more as [$route, $label, $icon])
-            <a href="{{ route($route) }}" wire:navigate @if (request()->routeIs($route)) aria-current="page" @endif class="flex h-12 items-center gap-3 rounded-md px-3 hover:bg-muted"><x-icon :name="$icon" />{{ $label }}</a>
+            <a href="{{ route($route) }}" wire:navigate @if ($here($route)) aria-current="page" @endif class="flex h-12 items-center gap-3 rounded-md px-3 hover:bg-muted"><x-icon :name="$icon" />{{ $label }}</a>
         @endforeach
     </div>
 </nav>

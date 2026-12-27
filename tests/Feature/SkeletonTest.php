@@ -36,13 +36,14 @@ class SkeletonTest extends TestCase
 
     public function test_meta_settings_are_read_but_empty_in_tests(): void
     {
+        $meta = array_intersect_key(config('scout.meta'), array_flip(['business_id', 'ad_account_ids', 'app_id', 'app_secret', 'access_token', 'graph_version']));
         $this->assertSame([
             'business_id' => '',
             'ad_account_ids' => [],
             'app_id' => '',
             'app_secret' => '',
             'access_token' => '',
-            'graph_version' => '',
-        ], array_map(fn ($v) => $v ?? '', config('scout.meta')));
+            'graph_version' => 'v26.0', // the default when META_GRAPH_VERSION is blank
+        ], array_map(fn ($v) => $v ?? '', $meta));
     }
 }

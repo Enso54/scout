@@ -8,8 +8,8 @@ class ScoutConfigTest extends TestCase
 {
     protected function tearDown(): void
     {
-        putenv('META_AD_ACCOUNT_IDS');
-        unset($_ENV['META_AD_ACCOUNT_IDS'], $_SERVER['META_AD_ACCOUNT_IDS']);
+        // Blank again, as phpunit.xml sets it. Unset, the tests after this one would load the real value from .env.
+        $this->meta('');
         parent::tearDown();
     }
 

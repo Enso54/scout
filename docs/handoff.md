@@ -2,7 +2,8 @@
 
 ## Status
 
-Steps 1 (skeleton) and 2 (login and the app shell) are built. No Meta code, alerts or analytics yet.
+Steps 1 (skeleton), 2 (login and the app shell) and 3 (Meta collector, history backfill, basic dashboard) are built. No
+Google Ads (step 4) or alerts (step 5) yet.
 
 What exists:
 
@@ -31,9 +32,12 @@ What exists:
   Cloudflare at scout.vanchilingam.com. Typed secrets are never flashed back (`dontFlash`), and the PHP image keeps
   function arguments out of stack traces (`zend.exception_ignore_args`).
 - **App shell** (`resources/views/layouts/app.blade.php`, see docs/design.md, "Scout differences"): sidebar on desktop
-  (260 px, collapsible to 64 px, remembered), bottom tab bar with More on phones. Alerts, Analytics, Campaigns and
-  Settings are placeholders ("Nothing here yet"). Alert severity tokens and `<x-severity-badge>` are ready.
-- `config/scout.php` reads the `META_*` settings; nothing uses them yet.
+  (260 px, collapsible to 64 px, remembered), bottom tab bar with More on phones. Alerts and Settings are placeholders
+  ("Nothing here yet"). Alert severity tokens and `<x-severity-badge>` are ready.
+- **Meta collector** (`app/Meta`, read-only): `scout:meta:collect` at 7, 22, 37 and 52 past each hour. See below.
+- **History backfill**: `scout:meta:backfill`, by hand, once.
+- **Dashboard**: Overview (home), Campaigns with a page per campaign, Analytics (best and worst ads). They read Scout's
+  own tables only, never Meta.
 - Docker devbox (project `scout`): app on 8100, Vite on 5174, scheduler, MariaDB with no host port.
 - CI: install, build, audits, Pint, tests on SQLite and MariaDB.
 
@@ -45,8 +49,8 @@ First time:
 cp .env.example .env
 ```
 
-In `.env`, set `DB_PASSWORD=devpass` (the devbox database password from `docker-compose.yml`). Leave the `META_*`
-values empty for now. Then:
+In `.env`, set `DB_PASSWORD=devpass` (the devbox database password from `docker-compose.yml`). For the collector, also
+fill in the `META_*` values (`META_GRAPH_VERSION` can stay blank). Then:
 
 ```bash
 docker compose up -d --build
@@ -66,6 +70,41 @@ docker compose down        # stop (the database volume scout_db is kept)
 After pulling this branch: `docker compose up -d --build` (the PHP image changed), then
 `docker compose exec app composer install`, `docker compose exec app php artisan migrate` and the `npm run build` line
 above.
+
+## Meta collector
+
+```bash
+docker compose exec app php artisan scout:meta:collect     # one run now (the scheduler does this 4 times an hour)
+docker compose exec app php artisan scout:meta:backfill    # the history; run it again if it stops, it carries on
+```
+
+Each `collect` run is about 15 API calls and saves:
+
+| Table | What |
+| --- | --- |
+| `collector_runs` | one row per run: status (running, success, stopped = rate limit, failed), API calls, redacted error |
+| `ad_accounts`, `ad_account_history` | the account now, and a row per run. Money in paise (`_paise`) |
+| `campaigns`, `ad_sets`, `ads` | latest state by Meta ID, with `first_seen_at` / `last_seen_at`, issues and review feedback |
+| `ad_changes` | a row whenever a status or an end time changes |
+| `ad_insights_daily` | one row per ad and day; spend in rupees. Today every run; the last 3 days once an hour |
+| `delivery_snapshots` | today's impressions so far, per campaign live or shown today (0 is kept: it is the signal) |
+
+`campaign_settings` (always-on) is our own, apart from what the collector overwrites. `backfill_chunks` holds the months
+the backfill has done.
+
+- **`App\Models\Campaign::currentStatus()`** is the one place that decides Live, Ending, Scheduled, Paused or Ended. The
+  rules engine should use it too. Load `adSets.ads` first.
+- **Missed runs** need nothing: a run after a gap refreshes every day missed (up to 28; beyond that, run the backfill).
+- **Deleted things**: Meta refuses to list them, so whatever is missing from a complete list is marked `DELETED`. Ads
+  known only from old figures have the status `UNKNOWN` until the next run. Neither is ever live.
+- **Rate limits**: above 75% used it waits between calls, above 95% the run stops and says why in `collector_runs`.
+- **Quality rankings**: Meta gives them for about six weeks only, and asking for older ones makes calls three times
+  slower, so they are requested only for the last 60 days.
+- **Timezone**: Meta says `Asia/Calcutta`; `App\Meta\Timezone` turns it into `Asia/Kolkata`, because PHP on Ubuntu may
+  not know the old name (the devbox image does, so only CI and the server would fail).
+- **Locks** are files (`storage/framework/scout-meta-*.lock`), which the system frees when a run is killed.
+- **Errors**: `MetaException` redacts its message and never carries the original exception, whose text has the URL. Don't
+  log or rethrow anything from the HTTP client directly.
 
 ## Users
 
@@ -112,8 +151,8 @@ Code style: `docker compose exec app vendor/bin/pint --test`.
 - Tailwind scans only `resources/views` and `app/` (not compiled views in `storage/`), so the CSS doesn't depend on
   whatever error pages happen to be compiled.
 
-## Next: step 3, Meta collector
+## Next: step 4, Google Ads
 
-Collect ad accounts, campaigns, ad sets, ads and insights from the Meta Marketing API every 15 minutes (scheduler),
-plus a history backfill. Follow the Meta rules in `CLAUDE.md` (IDs not names, paise vs rupees, follow paging, never log
-URLs or tokens). The Campaigns page can start showing what was collected.
+Same tables, with `platform` = `google`; colours and names are ready in `App\Support\Platform`, and the Overview chart and
+its table add a column for each platform that has figures. `x-freshness` and `Overview` say "Meta" in a few places. Step 5
+is the rules engine, the Settings screen and Cliq alerts.

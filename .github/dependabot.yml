@@ -5,6 +5,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Major versions of PHPUnit wait for Laravel; minor and security updates still come.
+      - dependency-name: phpunit/phpunit
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: npm
     directory: /

@@ -8,7 +8,7 @@ use LogicException;
 
 /**
  * System-wide audit log: logins, failed logins, logouts, password and two-step changes, recovery codes, and the
- * scout:user:* commands. Write-once: entries can't be changed or deleted through the app, whether one at a time
+ * scout:user:* commands, and campaign settings. Write-once: entries can't be changed or deleted through the app, whether one at a time
  * (model events) or in bulk (the query builder below). Never put a password, code, key or recovery code in `data`.
  */
 class AuditLog extends Model
@@ -29,6 +29,7 @@ class AuditLog extends Model
         'user_created' => 'User created (command)',
         'user_reset' => 'Password and two-step login reset (command)',
         'user_removed' => 'User removed (command)',
+        'campaign_always_on' => 'Campaign always-on switched',
     ];
 
     protected $guarded = ['id'];

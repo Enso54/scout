@@ -11,3 +11,9 @@ document.addEventListener('click', (event) => {
     button.setAttribute('aria-expanded', String(!collapsed))
     document.cookie = `scout_sidebar=${collapsed ? 'collapsed' : 'expanded'}; path=/; max-age=31536000; samesite=lax`
 })
+
+// Charts: Chart.js is a separate file, fetched from this site only when a page draws a chart.
+window.scoutChart = async (el, data) => {
+    const { draw } = await import('./charts.js')
+    if (el.isConnected) draw(el, data)
+}
