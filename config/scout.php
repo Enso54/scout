@@ -2,7 +2,7 @@
 
 /*
  * Scout's own settings. Secrets come from .env only; never put values here.
- * The Meta collector (App\Meta, scout:meta:collect and scout:meta:backfill) reads the Meta settings.
+ * The collectors (App\Meta and App\Google, scout:meta:* and scout:google:*) read the settings of their platform.
  */
 return [
 
@@ -29,6 +29,24 @@ return [
 
         // How far back the history backfill tries to go (Meta keeps about 37 months).
         'backfill_months' => 37,
+    ],
+
+    'google' => [
+        'client_id' => env('GOOGLE_ADS_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_ADS_CLIENT_SECRET'),
+        'refresh_token' => env('GOOGLE_ADS_REFRESH_TOKEN'),
+        // Only for access through a manager account. Blank: the login has direct access.
+        'login_customer_id' => str_replace('-', '', (string) env('GOOGLE_ADS_LOGIN_CUSTOMER_ID', '')),
+        // Customer IDs, comma separated in .env, digits only (dashes are dropped).
+        'ad_account_ids' => array_values(array_filter(array_map('trim', explode(',', str_replace('-', '', (string) env('GOOGLE_ADS_CUSTOMER_IDS', '')))))),
+        'api_version' => env('GOOGLE_ADS_API_VERSION') ?: 'v26',
+
+        // Requests this copy of Scout may send in 24 hours. Google allows 2,880 (Explorer access), sliding, for every
+        // copy together (devbox and server).
+        'daily_cap' => 2000,
+
+        // The first day of the history backfill.
+        'backfill_from' => '2025-01-01',
     ],
 
     // Campaigns: "Ending within 48h".

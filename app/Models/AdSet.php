@@ -19,7 +19,7 @@ class AdSet extends Model
 
     protected function casts(): array
     {
-        return ['issues' => 'array', 'start_time' => 'datetime', 'end_time' => 'datetime', 'first_seen_at' => 'datetime', 'last_seen_at' => 'datetime'];
+        return ['issues' => 'array', 'status_reasons' => 'array', 'start_time' => 'datetime', 'end_time' => 'datetime', 'first_seen_at' => 'datetime', 'last_seen_at' => 'datetime'];
     }
 
     public function ads(): HasMany
