@@ -2,6 +2,7 @@
 
 namespace App\Google;
 
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
@@ -17,9 +18,13 @@ class AccessToken
 
     public function get(): string
     {
-        $kept = Cache::get($this->key());
+        try {
+            $kept = Cache::get($this->key());
 
-        return is_string($kept) ? Crypt::decryptString($kept) : $this->fetch();
+            return is_string($kept) ? Crypt::decryptString($kept) : $this->fetch();
+        } catch (DecryptException) { // APP_KEY changed
+            return $this->fetch();
+        }
     }
 
     /** After Google refused it. */

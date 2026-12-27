@@ -17,7 +17,7 @@ class CollectorRun extends Model
 
     protected function casts(): array
     {
-        return ['started_at' => 'datetime', 'finished_at' => 'datetime', 'refreshed_recent_days' => 'boolean', 'stats' => 'array'];
+        return ['started_at' => 'datetime', 'finished_at' => 'datetime', 'refreshed_recent_days' => 'boolean', 'refreshed_lists' => 'boolean', 'stats' => 'array'];
     }
 
     /**

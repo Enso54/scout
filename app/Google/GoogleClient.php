@@ -67,11 +67,11 @@ class GoogleClient implements AdsClient
 
     private function send(string $customer, string $query): Response
     {
-        $token = $this->accessToken->get();
         $cap = config('scout.google.daily_cap');
         if (($used = ApiUsage::lastDay('google')) >= $cap) {
             throw new RateLimitException("Stopped by Scout's own daily cap: {$used} of {$cap} Google Ads requests used in the last 24 hours.");
         }
+        $token = $this->accessToken->get();
         $this->calls++;
         ApiUsage::add('google');
         $manager = (string) config('scout.google.login_customer_id');
