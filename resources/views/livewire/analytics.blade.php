@@ -31,7 +31,7 @@
                                         <div class="flex items-start justify-between gap-4">
                                             <div class="min-w-0"><div class="font-medium [overflow-wrap:anywhere]">{{ $ad['name'] }}</div>
                                                 <a href="{{ route('campaigns.show', $ad['campaign_id']) }}" wire:navigate class="text-xs text-muted-foreground [overflow-wrap:anywhere] hover:underline">{{ $ad['campaign'] }}</a></div>
-                                            <div class="tnum shrink-0 text-right"><div class="font-semibold">{{ $ad['cost'] === null ? 'None' : Format::rupees($ad['cost'], 2) }}</div>
+                                            <div class="tnum shrink-0 text-right"><div class="font-semibold">{{ $ad['cost'] === null ? 'None' : Format::rupees($ad['cost'], $ad['cost'] < 1 ? 3 : 2) }}</div>
                                                 <div class="max-w-28 text-xs text-muted-foreground">{{ $ad['cost'] === null ? 'no '.Str::lower($o->resultLabel()) : Str::lcfirst($o->costLabel()) }}</div></div>
                                         </div>
                                         <div class="tnum flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
