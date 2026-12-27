@@ -1,8 +1,6 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// Away from the quarter hours, when everyone else's jobs run. If a run is still going, the next one is skipped.
+Schedule::command('scout:meta:collect')->cron('7,22,37,52 * * * *')->withoutOverlapping(20);
