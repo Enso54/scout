@@ -101,7 +101,7 @@ Where Scout's design differs from Suvadi's:
 - **Menu**: Overview (home), Campaigns, Analytics, Alerts, Settings, Audit log.
   - Desktop (1024 px and up): Suvadi's sidebar, 260 px, collapsible to 64 px icons (button at its top). The choice is
     remembered in a cookie, so the page never jumps.
-  - Phone and tablet (under 1024 px): bottom tab bar with Overview, Campaigns, Analytics, Alerts, More; Settings and Audit log are
+  - Phone and tablet (under 1024 px): bottom tab bar with Overview, Campaigns, Analytics, More; Alerts, Settings and Audit log are
     under More. (Suvadi as built also switches at 1024 px rather than collapsing the sidebar on tablets.)
 - **Top bar**: page title, and the account menu on every size: Change password, Recovery codes, Log out.
 - **Login**: as Suvadi's, a centred card with email and password, then the code step. No staff/WhatsApp tab.

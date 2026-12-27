@@ -23,8 +23,8 @@
         ['settings', 'Settings', 'settings'],
         ['audit-log', 'Audit log', 'scroll'],
     ];
-    $tabs = array_slice($menu, 0, 4);
-    $more = array_slice($menu, 4);
+    $tabs = array_slice($menu, 0, 3);
+    $more = array_slice($menu, 3);
     // A campaign's own page keeps Campaigns marked.
     $here = fn (string $route) => request()->routeIs($route, $route.'.*');
     $moreActive = collect($more)->contains(fn ($m) => $here($m[0]));
@@ -84,7 +84,7 @@
 
 {{-- Phone and tablet bottom tab bar --}}
 <nav x-data="{ more: false }" x-on:keydown.escape.window="more = false" class="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Main">
-    <div class="grid grid-cols-5">
+    <div class="grid grid-cols-4">
         @foreach ($tabs as [$route, $label, $icon])
             <a href="{{ route($route) }}" wire:navigate @if ($here($route)) aria-current="page" @endif
                @class(['flex h-14 flex-col items-center justify-center gap-1 text-xs', 'text-foreground' => $here($route), 'text-muted-foreground' => ! $here($route)])>

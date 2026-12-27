@@ -17,8 +17,8 @@ class ShellTest extends TestCase
         $res->assertSeeInOrder(['id="sidebar"', 'Overview', 'Campaigns', 'Analytics', 'Alerts', 'Settings', 'Audit log'], false)
             ->assertSee('lg:w-[260px]', false)->assertSee('lg:data-collapsed:w-16', false)
             ->assertSee('aria-current="page"', false);
-        // Phone tab bar: Overview, Campaigns, Analytics, Alerts, More; Settings and Audit log in the More sheet.
-        $res->assertSeeInOrder(['aria-label="Main"', 'Overview', 'Campaigns', 'Analytics', 'Alerts', 'More', 'id="more-sheet"', 'Settings', 'Audit log'], false);
+        // Phone tab bar: Overview, Campaigns, Analytics, More; Alerts, Settings and Audit log in the More sheet.
+        $res->assertSeeInOrder(['aria-label="Main"', 'Overview', 'Campaigns', 'Analytics', 'More', 'id="more-sheet"', 'Alerts', 'Settings', 'Audit log'], false);
         // Account menu: change password, recovery codes, log out.
         $res->assertSeeInOrder(['id="account-menu"', 'Timothy', 'timothy@example.com', 'Change password', 'Recovery codes', 'Log out'], false);
     }
